@@ -5,6 +5,9 @@
  * and we assert the registry/envelope shape directly.
  */
 import { describe, expect, it } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ManagedRuntime } from "effect";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -32,6 +35,17 @@ const EXPECTED_TOOLS = [
     "dispatches",
     "dojo_agenda",
 ] as const;
+
+const withEmptyAxDataDir = async <A>(fn: () => Promise<A>): Promise<A> => {
+    const previous = process.env.AX_DATA_DIR;
+    process.env.AX_DATA_DIR = mkdtempSync(join(tmpdir(), "ax-mcp-smoke-"));
+    try {
+        return await fn();
+    } finally {
+        if (previous === undefined) delete process.env.AX_DATA_DIR;
+        else process.env.AX_DATA_DIR = previous;
+    }
+};
 
 describe("axMcpTools registry", () => {
     it("contains a well-formed recall descriptor", () => {
@@ -224,7 +238,7 @@ describe("NavLink next[] wiring", () => {
         }
     });
 
-    it("recall result carries per-hit and top-level next links", async () => {
+    it("recall result carries per-hit and top-level next links", async () => withEmptyAxDataDir(async () => {
         const stub = {
             q: "timeline",
             hits: [
@@ -248,16 +262,24 @@ describe("NavLink next[] wiring", () => {
         };
         const rt = { runPromise: () => Promise.resolve(stub) } as never;
         const result = (await byName("recall").run({ q: "timeline" }, rt)) as {
-            hits: ReadonlyArray<{ next?: ReadonlyArray<unknown> }>;
-            next: ReadonlyArray<{ cmd?: string }>;
+            hits: ReadonlyArray<{ next?: ReadonlyArray<{ url?: string }> }>;
+            next: ReadonlyArray<{ cmd?: string; url?: string }>;
         };
-        expect(result.hits[0]?.next).toHaveLength(1);
+        expect(result.hits[0]?.next).toHaveLength(2);
+        expect(result.hits[0]?.next?.some((l) =>
+            l.url === "http://localhost:1738/sessions/019e2531-b552-7b53-a029-c780adbb6560"
+        )).toBe(true);
         expect(
             result.next.some((l) => l.cmd === "codex resume 019e2531-b552-7b53-a029-c780adbb6560"),
         ).toBe(true);
-    });
+        expect(
+            result.next.some((l) =>
+                l.url === "http://localhost:1738/sessions/019e2531-b552-7b53-a029-c780adbb6560"
+            ),
+        ).toBe(true);
+    }));
 
-    it("session_show result carries next with a resume link", async () => {
+    it("session_show result carries next with a resume link", async () => withEmptyAxDataDir(async () => {
         const stub = {
             session: {
                 overview: {
@@ -287,9 +309,14 @@ describe("NavLink next[] wiring", () => {
         const result = (await byName("session_show").run(
             { sessionId: "019e2531-b552-7b53-a029-c780adbb6560" },
             rt,
-        )) as { next: ReadonlyArray<{ cmd?: string }> };
+        )) as { next: ReadonlyArray<{ cmd?: string; url?: string }> };
         expect(result.next.some((l) => l.cmd?.includes("claude --resume"))).toBe(true);
-    });
+        expect(
+            result.next.some((l) =>
+                l.url === "http://localhost:1738/sessions/019e2531-b552-7b53-a029-c780adbb6560"
+            ),
+        ).toBe(true);
+    }));
 });
 
 describe("result wrapping", () => {

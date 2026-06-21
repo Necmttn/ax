@@ -10,6 +10,7 @@ import {
     buildRecallNext,
     buildSessionsNext,
     buildSessionShowNext,
+    sessionStudioLink,
     buildSkillsWeightedNext,
     buildSkillsByRoleNext,
     buildSkillsRolesNext,
@@ -19,6 +20,7 @@ import {
 
 const UUID_A = "019e2531-b552-7b53-a029-c780adbb6560";
 const UUID_B = "019e9999-aaaa-7b53-a029-c780adbb6560";
+const STUDIO_BASE = "http://localhost:4567/";
 
 const hit = (over: Partial<RecallHit>): RecallHit => ({
     turn_id: "turn:1",
@@ -86,14 +88,26 @@ const view = (session: SessionDetailPayload): SessionViewPayload => ({
 });
 
 describe("buildRecallNext", () => {
-    test("per-hit next is exactly one session drill-in", () => {
+    test("per-hit next includes session drill-in and Studio deeplink", () => {
         const { hits } = buildRecallNext(recallResponse([hit({})]), {
             requestedSources: ["turn"],
+            studioBaseUrl: STUDIO_BASE,
         });
-        expect(hits[0]?.next).toHaveLength(1);
+        expect(hits[0]?.next).toHaveLength(2);
         expect(hits[0]?.next?.[0]?.call?.tool).toBe("session_show");
         expect(hits[0]?.next?.[0]?.call?.arguments).toEqual({ sessionId: UUID_A });
         expect(hits[0]?.next?.[0]?.cmd).toBe(`ax sessions show ${UUID_A}`);
+        expect(hits[0]?.next?.[1]?.url).toBe(`${STUDIO_BASE}sessions/${UUID_A}`);
+        expect(hits[0]?.next?.[1]?.cmd).toBe(`open ${STUDIO_BASE}sessions/${UUID_A}`);
+    });
+
+    test("top-level next carries Studio deeplink for the top hit", () => {
+        const { next } = buildRecallNext(recallResponse([hit({})]), {
+            requestedSources: ["turn"],
+            studioBaseUrl: STUDIO_BASE,
+        });
+        const studio = next.find((l) => l.ui?.group === "navigate");
+        expect(studio?.url).toBe(`${STUDIO_BASE}sessions/${UUID_A}`);
     });
 
     test("top-level next carries resume cmd for claude hit with cwd", () => {
@@ -166,11 +180,22 @@ describe("buildRecallNext", () => {
 });
 
 describe("buildSessionsNext", () => {
-    test("per-row drill-in + top resume", () => {
-        const { sessions, next } = buildSessionsNext([row({})]);
+    test("per-row drill-in + Studio deeplink + top resume", () => {
+        const { sessions, next } = buildSessionsNext([row({})], {
+            studioBaseUrl: STUDIO_BASE,
+        });
         expect(sessions[0]?.next?.[0]?.call?.tool).toBe("session_show");
+        expect(sessions[0]?.next?.[1]?.url).toBe(`${STUDIO_BASE}sessions/${UUID_A}`);
         const resume = next.find((l) => l.ui?.group === "resume");
         expect(resume?.cmd).toBe(`cd /Users/x/proj && claude --resume ${UUID_A}`);
+    });
+
+    test("top-level next carries Studio deeplink for the newest session", () => {
+        const { next } = buildSessionsNext([row({})], {
+            studioBaseUrl: STUDIO_BASE,
+        });
+        const studio = next.find((l) => l.ui?.group === "navigate");
+        expect(studio?.url).toBe(`${STUDIO_BASE}sessions/${UUID_A}`);
     });
 
     test("pi/opencode/cursor rows get no resume link", () => {
@@ -216,8 +241,13 @@ describe("buildSessionsNext", () => {
 
 describe("buildSessionShowNext", () => {
     test("claude session → resume link first", () => {
-        const next = buildSessionShowNext(view(detail({})));
+        const next = buildSessionShowNext(view(detail({})), {
+            studioBaseUrl: STUDIO_BASE,
+        });
         expect(next[0]?.cmd).toBe(`cd /Users/x/proj && claude --resume ${UUID_A}`);
+        expect(next.find((l) => l.ui?.group === "navigate")?.url).toBe(
+            `${STUDIO_BASE}sessions/${UUID_A}`,
+        );
     });
 
     test("subagent session → parent link, no resume", () => {
@@ -243,10 +273,14 @@ describe("buildSessionShowNext", () => {
                     },
                 }),
             ),
+            { studioBaseUrl: STUDIO_BASE },
         );
         expect(next.find((l) => l.ui?.group === "resume")).toBeUndefined();
         expect(next[0]?.call?.arguments).toEqual({ sessionId: UUID_A });
         expect(next[0]?.description).toContain("parent");
+        expect(next.find((l) => l.ui?.group === "navigate")?.url).toBe(
+            `${STUDIO_BASE}sessions/claude-subagent-abc`,
+        );
     });
 
     test("children unexpanded → expand-all link", () => {
@@ -273,6 +307,19 @@ describe("buildSessionShowNext", () => {
     test("no overview → empty next", () => {
         const next = buildSessionShowNext(view(detail({ overview: null })));
         expect(next).toHaveLength(0);
+    });
+});
+
+describe("sessionStudioLink", () => {
+    test("builds a default localhost Studio URL when no active base is supplied", () => {
+        const link = sessionStudioLink(`session:\`${UUID_A}\``);
+        expect(link.url).toBe(`http://localhost:1738/sessions/${UUID_A}`);
+        expect(link.cmd).toBe(`open http://localhost:1738/sessions/${UUID_A}`);
+    });
+
+    test("uses the active Studio base URL when supplied", () => {
+        const link = sessionStudioLink(UUID_A, { studioBaseUrl: STUDIO_BASE });
+        expect(link.url).toBe(`${STUDIO_BASE}sessions/${UUID_A}`);
     });
 });
 

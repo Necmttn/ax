@@ -7,19 +7,21 @@
  * a presentation-protocol concern that lives here.
  *
  * Two-tier policy (ported from quera's unified-search):
- *   - per-hit `next`: exactly one drill-in link.
+ *   - per-hit `next`: local drill-in links for reading and Studio browsing.
  *   - top-level `next`: cross-cutting follow-ups, priority-ordered. The
  *     flagship link is the harness resume command for a session result.
  *   - errors-as-teaching: empty results return links that name the broader
  *     query to try next instead of a bare empty array.
  *
- * Every link carries both transports when possible: `call` (MCP tool payload,
- * copy verbatim) and `cmd` (literal shell command, run as-is).
+ * Links carry the transports that apply: `call` (MCP tool payload, copy
+ * verbatim), `cmd` (literal shell command, run as-is), and/or `url`
+ * (browser deeplink).
  */
 import type { NavLink } from "@ax/lib/shared/nav-link";
 import { sortNavLinks } from "@ax/lib/shared/nav-link";
 import { buildResumeAction } from "@ax/lib/shared/resume-command";
 import { toBareSessionId } from "@ax/lib/shared/session-id";
+import { DEFAULT_DASHBOARD_PORT } from "@ax/lib/dashboard-port";
 import type {
     RecallResponse,
     RecallHit,
@@ -42,7 +44,7 @@ import type { DispatchesResult, CandidatesResult } from "../queries/dispatch-ana
 // ---------------------------------------------------------------------------
 
 export const NEXT_PROTOCOL_HINT =
-    "Results include a `next` array of ready-to-run follow-up actions: copy `call` payloads verbatim into the named tool, or run `cmd` strings as-is (e.g. the exact harness resume command for a session). Empty results return `next` suggestions for broader queries.";
+    "Results include a `next` array of ready-to-run follow-up actions: copy `call` payloads verbatim into the named tool, open `url` deeplinks directly, or run `cmd` strings as-is (e.g. the exact harness resume command for a session). Empty results return `next` suggestions for broader queries.";
 
 // ---------------------------------------------------------------------------
 // Shared link constructors
@@ -60,6 +62,32 @@ export const sessionShowLink = (
         call: { tool: "session_show", arguments: { sessionId: id } },
         cmd: `ax sessions show ${id}`,
         ui: { priority, group: "read" },
+    };
+};
+
+export interface StudioLinkOptions {
+    readonly studioBaseUrl?: string | null | undefined;
+    readonly description?: string | undefined;
+    readonly priority?: number | undefined;
+}
+
+const normalizeStudioBaseUrl = (baseUrl: string | null | undefined): string => {
+    const raw = baseUrl?.trim() || `http://localhost:${DEFAULT_DASHBOARD_PORT}/`;
+    return raw.endsWith("/") ? raw : `${raw}/`;
+};
+
+/** Browser deeplink for a session in the local Studio SPA. */
+export const sessionStudioLink = (
+    sessionId: string,
+    opts: StudioLinkOptions = {},
+): NavLink => {
+    const id = encodeURIComponent(toBareSessionId(sessionId));
+    const url = `${normalizeStudioBaseUrl(opts.studioBaseUrl)}sessions/${id}`;
+    return {
+        description: opts.description ?? "Open this session in Studio",
+        url,
+        cmd: `open ${url}`,
+        ui: { priority: opts.priority ?? 8, group: "navigate" },
     };
 };
 
@@ -124,6 +152,7 @@ const ALL_SOURCES: ReadonlyArray<RecallSource> = ["turn", "commit", "skill"];
 
 export interface RecallNextOptions {
     readonly requestedSources: ReadonlyArray<RecallSource>;
+    readonly studioBaseUrl?: string | null | undefined;
 }
 
 export interface RecallWithNext {
@@ -142,10 +171,26 @@ export const buildRecallNext = (
 ): RecallWithNext => {
     const hits: Array<WithNext<RecallHit>> = r.hits.map((h) => ({
         ...h,
-        next: [sessionShowLink(h.session_id, "Read the session this turn belongs to")],
+        next: [
+            sessionShowLink(h.session_id, "Read the session this turn belongs to"),
+            sessionStudioLink(h.session_id, {
+                studioBaseUrl: opts.studioBaseUrl,
+                description: "Open the session in Studio",
+            }),
+        ],
     }));
 
     const top: NavLink[] = [];
+    const topHit = r.hits[0];
+    if (topHit) {
+        top.push(
+            sessionStudioLink(topHit.session_id, {
+                studioBaseUrl: opts.studioBaseUrl,
+                description: "Open the top hit in Studio",
+                priority: 9,
+            }),
+        );
+    }
 
     // ① Resume the most recent resumable sessions (hits are ts DESC; dedupe
     //    by session id, cap at 2 distinct sessions).
@@ -205,6 +250,7 @@ export interface SessionsNextOptions {
     readonly date?: string | undefined;
     readonly days?: number | undefined;
     readonly project?: string | null | undefined;
+    readonly studioBaseUrl?: string | null | undefined;
 }
 
 export interface SessionsWithNext {
@@ -222,10 +268,26 @@ export const buildSessionsNext = (
 ): SessionsWithNext => {
     const sessions: Array<WithNext<SessionRow>> = rows.map((row) => ({
         ...row,
-        next: [sessionShowLink(row.id)],
+        next: [
+            sessionShowLink(row.id),
+            sessionStudioLink(row.id, {
+                studioBaseUrl: opts.studioBaseUrl,
+                description: "Open this session in Studio",
+            }),
+        ],
     }));
 
     const top: NavLink[] = [];
+    const topRow = rows[0];
+    if (topRow) {
+        top.push(
+            sessionStudioLink(topRow.id, {
+                studioBaseUrl: opts.studioBaseUrl,
+                description: "Open the newest session in Studio",
+                priority: 9,
+            }),
+        );
+    }
 
     // ① Resume links for the most recent resumable sessions (rows arrive
     //    newest-first from the queries; cap at 2).
@@ -292,6 +354,7 @@ export const buildSessionsNext = (
  */
 export const buildSessionShowNext = (
     p: SessionViewPayload,
+    opts: { readonly studioBaseUrl?: string | null | undefined } = {},
 ): ReadonlyArray<NavLink> => {
     const top: NavLink[] = [];
     const overview = p.session.overview;
@@ -317,6 +380,14 @@ export const buildSessionShowNext = (
             ),
         );
     }
+
+    top.push(
+        sessionStudioLink(id, {
+            studioBaseUrl: opts.studioBaseUrl,
+            description: "Open this session in Studio",
+            priority: 8,
+        }),
+    );
 
     // ⑥ Expand subagents when children exist and nothing is expanded yet.
     if (p.session.children.length > 0 && p.expanded_subagents.length === 0) {

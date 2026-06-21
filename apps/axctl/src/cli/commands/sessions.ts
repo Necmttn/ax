@@ -38,6 +38,7 @@ import { fetchSessionChurnSummary, formatSessionChurnSummary } from "../../metri
 import { fetchSessionMetrics } from "../../metrics/session-metrics-query.ts";
 import { formatSessionMetrics, SESSION_METRICS_LEGEND } from "../../metrics/util.ts";
 import { buildSessionsNext, buildSessionShowNext } from "../../nav/next-links.ts";
+import { resolveStudioBaseUrl } from "../../nav/studio-url.ts";
 import { resolvePwdRepository, type PwdResolution } from "../../pwd.ts";
 import { printNextLinks } from "../next-format.ts";
 import { catchDbErrorAndExit, stderrExit, wantsJsonFlag } from "../output.ts";
@@ -222,7 +223,8 @@ const cmdSessionsHere = (input: SessionsHereInput) =>
             : allRows.filter((r) => r.source !== "claude-subagent");
         const hiddenSubagents = allRows.length - visible.length;
         const rows = limit === null ? visible : visible.slice(0, limit);
-        const { sessions, next } = buildSessionsNext(rows);
+        const studioBaseUrl = yield* Effect.promise(() => resolveStudioBaseUrl());
+        const { sessions, next } = buildSessionsNext(rows, { studioBaseUrl });
 
         if (json) {
             console.log(prettyPrint({ sessions, next }));
@@ -281,10 +283,12 @@ const cmdSessionsAround = (input: {
         const rows = yield* listSessionsAround(
             normalizeSessionsAroundOpts({ date, days, project }),
         );
+        const studioBaseUrl = yield* Effect.promise(() => resolveStudioBaseUrl());
         const { sessions, next } = buildSessionsNext(rows, {
             date: positional,
             days,
             project,
+            studioBaseUrl,
         });
 
         if (json) {
@@ -345,7 +349,8 @@ const cmdSessionsNear = (input: {
         }
 
         const rows = yield* listSessionsNear({ from, to, repositoryKey });
-        const { sessions, next } = buildSessionsNext(rows);
+        const studioBaseUrl = yield* Effect.promise(() => resolveStudioBaseUrl());
+        const { sessions, next } = buildSessionsNext(rows, { studioBaseUrl });
 
         if (json) {
             console.log(prettyPrint({ sessions, next }));
@@ -455,7 +460,8 @@ const cmdSessionShow = (input: {
             catchDbErrorAndExit("axctl session show"),
         );
 
-        const next = buildSessionShowNext(payload);
+        const studioBaseUrl = yield* Effect.promise(() => resolveStudioBaseUrl());
+        const next = buildSessionShowNext(payload, { studioBaseUrl });
 
         if (useJson) {
             console.log(renderSessionJson(payload, { metrics, next }));
@@ -484,7 +490,7 @@ const sessionShowCommand = Command.make(
         "--expand=<uuid> (repeatable) or --all expands subagent timelines inline. " +
         "--by-role groups the Top skills section by role. " +
         "Auto markdown on TTY, JSON when piped. --json forces JSON. " +
-        "Output ends with a `next:` footer of copy-paste follow-up commands (resume in harness, open parent, expand subagents).",
+        "Output ends with a `next:` footer of copy-paste follow-up commands (open in Studio, resume in harness, open parent, expand subagents).",
     ),
 );
 
@@ -520,7 +526,7 @@ const sessionsHereCommand = Command.make(
     "List sessions for the current git repository (default: last 14 days). "
     + "Subagent (claude-subagent) sessions are hidden by default - --include-subagents shows them; "
     + "--limit N caps the rows printed. "
-    + "Output ends with a `next:` footer of copy-paste follow-up commands (drill-in, harness resume); --json carries the same links as a {sessions, next} envelope.",
+    + "Output ends with a `next:` footer of copy-paste follow-up commands (open in Studio, drill-in, harness resume); --json carries the same links as a {sessions, next} envelope.",
 ));
 
 const sessionsAroundCommand = Command.make(
@@ -540,7 +546,7 @@ const sessionsAroundCommand = Command.make(
         }),
 ).pipe(Command.withDescription(
     "List sessions in a ±N-day window around a date (YYYY-MM-DD or ISO8601). "
-    + "Output ends with a `next:` footer of copy-paste follow-up commands (drill-in, harness resume); --json carries the same links as a {sessions, next} envelope.",
+    + "Output ends with a `next:` footer of copy-paste follow-up commands (open in Studio, drill-in, harness resume); --json carries the same links as a {sessions, next} envelope.",
 ));
 
 const sessionsNearCommand = Command.make(
@@ -561,7 +567,7 @@ const sessionsNearCommand = Command.make(
     "List sessions that overlapped with a git commit window (from the predecessor commit's timestamp to this commit's timestamp). " +
     "Pass a full or short SHA. Must be inside the target git repo. " +
     "See the ax:extract-workflow skill for narrating workflows around a sha. " +
-    "Output ends with a `next:` footer of copy-paste follow-up commands; --json carries the same links as a {sessions, next} envelope.",
+    "Output ends with a `next:` footer of copy-paste follow-up commands (open in Studio, drill-in, harness resume); --json carries the same links as a {sessions, next} envelope.",
 ));
 
 // ---------------------------------------------------------------------------

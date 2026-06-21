@@ -9,6 +9,7 @@ import { prettifyProjectSlug } from "@ax/lib/shared/project-slug";
 import {
     buildRecallNext,
 } from "../../nav/next-links.ts";
+import { resolveStudioBaseUrl } from "../../nav/studio-url.ts";
 import { printNextLinks } from "../next-format.ts";
 import { fetchRecall, normalizeRecallParams, resolveRecallSources, type RecallSource, type RecallScope } from "../../dashboard/recall.ts";
 import { resolvePwdRepository } from "../../pwd.ts";
@@ -259,8 +260,10 @@ const cmdRecall = (opts: RecallCliOpts) =>
             scope,
             ...(types !== null ? { types } : {}),
         }));
+        const studioBaseUrl = yield* Effect.promise(() => resolveStudioBaseUrl());
         const { hits, next } = buildRecallNext(result, {
             requestedSources: resolveRecallSources(sources),
+            studioBaseUrl,
         });
         if (opts.json) {
             console.log(prettyPrint({ ...result, hits, next }));
@@ -366,7 +369,7 @@ export const recallCommand = Command.make(
         "(e.g. --type=code,json; valid: json,code,diff,markdown,yaml,config,log,filelist,text,binary,empty,unknown). " +
         "--project=? / --skill=? opens an interactive picker. " +
         "See the ax:extract-workflow skill for narrating workflows behind shipped artifacts. " +
-        "Output ends with a `next:` footer of copy-paste follow-up commands (drill into a session, resume it in its harness); --json carries the same links in a `next` field.",
+        "Output ends with a `next:` footer of copy-paste follow-up commands (open in Studio, drill into a session, resume it in its harness); --json carries the same links in a `next` field.",
     ),
 );
 

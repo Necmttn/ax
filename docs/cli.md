@@ -88,6 +88,28 @@ axctl version [--check|--banner]
 
 Insight views: [`insights-cli-reference.md`](insights-cli-reference.md).
 
+## Agent `next` Links
+
+Session-oriented commands (`ax recall`, `ax sessions here`, `ax sessions around`,
+`ax sessions near`, `ax sessions show`) include a `next` protocol for agents.
+Text output prints a small `next:` block with copy-pasteable commands; JSON/MCP
+output carries structured `next` links.
+
+Each link may include:
+
+- `call`: MCP tool name + arguments to copy verbatim.
+- `cmd`: shell command to run as-is.
+- `url`: browser deeplink.
+
+Studio session deeplinks use:
+
+```text
+http://localhost:<ax-serve-port>/sessions/<session-id>
+```
+
+When `ax serve` has a live pidfile, ax uses that active port. Otherwise it falls
+back to the default local Studio URL (`http://localhost:1738/`).
+
 ## Token cost queries
 
 `axctl costs` reads the local `session_token_usage` graph. Provider adapters

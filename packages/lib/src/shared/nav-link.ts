@@ -4,9 +4,10 @@
  * Instead of teaching the whole tool/CLI grammar upfront in descriptions,
  * responses carry `next` links that describe valid follow-up actions with
  * ready-to-run payloads. An agent copies `call.arguments` verbatim into the
- * named MCP tool, or runs `cmd` as-is in a shell. Two transports because ax
- * is driven both ways: MCP tool calls and CLI/Bash. Some affordances (e.g.
- * the harness resume command) only exist as shell commands.
+ * named MCP tool, opens `url` in a browser, or runs `cmd` as-is in a shell.
+ * Multiple transports exist because ax is driven from MCP, CLI/Bash, and
+ * local Studio. Some affordances (e.g. the harness resume command) only
+ * exist as shell commands.
  */
 
 /** An MCP follow-up call. Copy `arguments` verbatim - do not edit. */
@@ -18,14 +19,17 @@ export interface NavLinkCall {
 }
 
 /**
- * A ready-to-run follow-up action. At least one of `call` / `cmd` is set.
- * `call` = MCP follow-up; `cmd` = literal shell command (copy-paste as-is).
+ * A ready-to-run follow-up action. At least one of `call` / `cmd` / `url`
+ * is set. `call` = MCP follow-up; `cmd` = literal shell command
+ * (copy-paste as-is); `url` = browser deeplink.
  */
 export interface NavLink {
 	/** Human/LLM-readable hint for when to use this link. */
 	readonly description: string;
 	readonly call?: NavLinkCall;
 	readonly cmd?: string;
+	/** Browser deeplink, when the follow-up is primarily navigational. */
+	readonly url?: string;
 	readonly ui?: {
 		/** Higher sorts first. */
 		readonly priority?: number;

@@ -68,6 +68,7 @@ import {
     buildCostModelsNext,
     buildCostSplitNext,
 } from "../nav/next-links.ts";
+import { resolveStudioBaseUrl } from "../nav/studio-url.ts";
 import { COST_DEFAULT_WINDOW_DAYS, fetchCostModels, fetchCostSplit } from "../queries/cost-analytics.ts";
 import { fetchImageContext } from "../queries/image-context.ts";
 import { fetchRoutability } from "../queries/routability.ts";
@@ -210,8 +211,10 @@ const recallTool: AxMcpTool = defineMcpTool({
         });
 
         const result = await rt.runPromise(fetchRecall(params));
+        const studioBaseUrl = await resolveStudioBaseUrl();
         const { hits, next } = buildRecallNext(result, {
             requestedSources: resolveRecallSources(params.sources),
+            studioBaseUrl,
         });
         return { ...result, hits, next };
     },
@@ -249,10 +252,12 @@ const sessionsAroundTool: AxMcpTool = defineMcpTool({
             ...(args.project !== undefined ? { project: args.project } : {}),
         });
         const rows = await rt.runPromise(listSessionsAround(opts));
+        const studioBaseUrl = await resolveStudioBaseUrl();
         return buildSessionsNext(rows, {
             date: args.date,
             ...(args.days !== undefined ? { days: args.days } : {}),
             ...(args.project !== undefined ? { project: args.project } : {}),
+            studioBaseUrl,
         });
     },
 });
@@ -297,7 +302,8 @@ const sessionShowTool: AxMcpTool = defineMcpTool({
             }),
         );
         const payload = enriched.view!;
-        return { ...payload, next: buildSessionShowNext(payload) };
+        const studioBaseUrl = await resolveStudioBaseUrl();
+        return { ...payload, next: buildSessionShowNext(payload, { studioBaseUrl }) };
     },
 });
 
