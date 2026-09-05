@@ -27,8 +27,7 @@ without explicit user confirmation in this session.
 
 ## Failure modes
 
-- `ax improve list` returns empty → run `ax ingest --derive-only` once,
-  retry. If still empty, evidence is genuinely thin; tell the user.
+- `ax improve list` returns empty → report the empty queue and check freshness. If a refresh is within the authorized task, run `ax ingest --derive-only` once and retry. An empty queue alone does not establish missing evidence or permission for a refresh.
 - `ax improve accept` reports `scaffold_exists` → ask the user if they
   want `--force` or to abandon.
 - `ax improve verdict --set` reports `verdict_locked` → that experiment

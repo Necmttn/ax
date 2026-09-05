@@ -11,7 +11,7 @@ For each experiment whose latest checkpoint is unlocked
    > **Schema change guardrail** - t+30 checkpoint
    > 12 opportunities in window, 8 addressed (66%). Suggested: **adopted**.
 
-3. Ask the user to confirm the suggested verdict OR override:
+3. Apply an explicitly authorized verdict or decision rule. Otherwise ask the user to confirm the suggested verdict or choose:
    - `adopted` (artifact is doing real work)
    - `ignored` (user wrote it but never invoked it)
    - `regressed` (it made things worse)

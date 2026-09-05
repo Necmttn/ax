@@ -11,12 +11,12 @@ Order open proposals by `frequency` desc. For each, in turn:
    > Trigger: fix commits overlap schema files.
    > Behavior: run schema lint + one read/write smoke before edit.
 
-3. Ask the user: **accept**, **reject**, or **skip**.
+3. Apply the user's existing selection or explicit decision rule. Ask **accept**, **reject**, or **skip** only when the proposal is not covered by that authorization.
 
 4. Branch:
    - **accept** → run `ax improve accept <dedupe_sig>`.
      The default command emits a `.ax/tasks/<id>.md` brief. Report that path. Implement the brief only within the authorized scope; use `--auto-scaffold` only when scaffolding is requested.
-   - **reject** → ask for a short reason (≤80 chars).
+   - **reject** → use the user's stated reason or selection rule; ask for a short reason only when it is missing.
      Run `ax improve reject <dedupe_sig> --reason "<reason>"`.
    - **skip** → no command. Move on; the proposal stays open for the
      next retro.
