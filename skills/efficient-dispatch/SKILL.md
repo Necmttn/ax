@@ -69,7 +69,7 @@ mirror it:
 <!-- ax:routing-table -->
 | class | description pattern | model |
 |---|---|---|
-| spec-review | `^spec review` | strong review model |
+| spec-review | `^spec review` | sonnet |
 | search-locate | `^(pattern-find\|locate\|find\|map\|sweep\|grep)` | haiku |
 | research | `^(research\|investigate docs\|study)` | sonnet |
 | well-specified-impl | `^implement ` | sonnet |
@@ -79,6 +79,8 @@ mirror it:
 | feature-add | `^Add\s` | sonnet |
 | agent types | Explore, codebase-locator, codebase-pattern-finder → haiku; codebase-analyzer → sonnet | |
 <!-- /ax:routing-table -->
+
+The generated `spec-review` class covers mechanical comparison against explicit acceptance criteria. It does not replace final correctness, security, or architectural judgment. Keep that final review on the strong model. Preserve user routing overrides; change the routing source when a policy change is intended, not a generated table cell.
 
 Anything unmatched: leave the model unset only if the work genuinely needs
 main-model judgment - otherwise pick sonnet.

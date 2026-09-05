@@ -16,8 +16,8 @@ Preserve the judgment sidecar. Resetting experiment state requires an explicit r
 
 ## Current state
 
-Read the queues with `ax improve list --status=open --json`, `ax improve list --status=accepted --json`, and `ax improve verdict --json`.
-Summarize open proposals, unresolved verdicts, and evidence freshness. Old or empty data does not establish that a skill is unused.
+Read only the requested queue: use `ax improve list --status=open --json` for open proposals, `ax improve list --status=accepted --json` for accepted experiments, or `ax improve verdict --json` for verdicts. Read all three only for a general retrospective.
+Summarize the requested queue and its evidence freshness. Old or empty data does not establish that a skill is unused.
 If refreshing data is authorized, run the relevant ingest and check completion before relying on its measurements.
 
 ## Select the required procedure
