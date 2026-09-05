@@ -109,6 +109,7 @@ const assertLimits = (text: string): void => {
     expect(text).toContain("do not prove instructions were followed");
     expect(text).toContain("review heuristic");
     expect(text).toContain("quality, cost, or quota");
+    expect(text).toContain("Spar sessions remain in observed counts.");
 };
 
 const assertNoPrivate = (text: string): void => {
@@ -216,6 +217,7 @@ describe("renderSkillAudit", () => {
         expect(limits.join("\n")).toContain("do not prove instructions were followed");
         expect(limits.join("\n")).toContain("review heuristic");
         expect(limits.join("\n")).toContain("quality, cost, or quota");
+        expect(limits.join("\n")).toContain("Spar sessions remain in observed counts.");
     });
 
     test("local JSON keeps escaped-safe names and still drops extra nested fields", () => {

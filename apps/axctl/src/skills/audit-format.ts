@@ -18,6 +18,7 @@ const INTERPRETATION_LIMITS = [
     "Invocations and loads are observations. They do not prove instructions were followed.",
     "Prioritization is a review heuristic, not an effectiveness score.",
     "This output does not measure quality, cost, or quota improvement.",
+    "Spar sessions remain in observed counts.",
 ] as const;
 
 const RECEIPT_LIMITS = [
