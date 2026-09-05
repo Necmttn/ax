@@ -104,12 +104,19 @@ const collectStrings = (value: unknown, acc: string[] = []): string[] => {
     return acc;
 };
 
-const assertLimits = (text: string): void => {
+const assertAuditLimits = (text: string): void => {
     expect(text).toContain("cached file size");
     expect(text).toContain("do not prove instructions were followed");
     expect(text).toContain("review heuristic");
     expect(text).toContain("quality, cost, or quota");
     expect(text).toContain("Spar sessions remain in observed counts.");
+};
+
+const assertReceiptLimits = (text: string): void => {
+    expect(text).toContain("exact input file bytes");
+    expect(text).not.toContain("cached file size");
+    expect(text).toContain("instruction equivalence");
+    expect(text).toContain("quality, cost, or quota");
 };
 
 const assertNoPrivate = (text: string): void => {
@@ -131,6 +138,7 @@ describe("renderSkillAudit", () => {
         });
         expect(out).toContain("120");
         expect(out).toContain("2026-08-07T00:00:00.000Z");
+        expect(out).toContain("2026-09-06T12:00:00.000Z");
         expect(out).toContain("30");
         expect(out).toContain("40");
         expect(out).toContain("8");
@@ -141,7 +149,9 @@ describe("renderSkillAudit", () => {
         expect(out).toContain("alpha");
         expect(out).toContain("skill:alpha");
         expect(out).toContain("2026-09-01T00:00:00.000Z");
-        assertLimits(out);
+        expect(out).toMatch(/Window: 2026-08-07T00:00:00\.000Z to 2026-09-06T12:00:00\.000Z/);
+        expect(out).toContain("Spar sessions remain in observed counts.");
+        assertAuditLimits(out);
         expect(out).not.toContain(AX_ATTRIBUTION_MD);
         expect(out).not.toContain(AX_ATTRIBUTION_TEXT);
     });
@@ -155,7 +165,7 @@ describe("renderSkillAudit", () => {
         expect(out).toContain("private-skill");
         expect(out).toContain("\\[click\\]");
         expect(out).toContain("&lt;script&gt;");
-        assertLimits(out);
+        assertAuditLimits(out);
     });
 
     test("share markdown replaces names/ids with Skill N and drops ingestedAt", () => {
@@ -168,7 +178,8 @@ describe("renderSkillAudit", () => {
         expect(out).not.toContain("2026-09-01T00:00:00.000Z");
         expect(out).not.toContain("2026-09-02T11:22:33.000Z");
         assertNoPrivate(out);
-        assertLimits(out);
+        assertAuditLimits(out);
+        expect(out).toMatch(/Window: 2026-08-07T00:00:00\.000Z to 2026-09-06T12:00:00\.000Z/);
         expect(out).toContain(AX_ATTRIBUTION_MD);
         expect(out).not.toMatch(/improved|faster|equivalent instructions/i);
     });
@@ -240,7 +251,7 @@ describe("renderSkillAudit", () => {
         expect(JSON.stringify(parsed)).not.toContain(SECRET_PROMPT);
         expect(JSON.stringify(parsed)).not.toContain(NESTED_LEAK);
         expect(collectStrings(parsed)).not.toContain(SECRET_PATH);
-        assertLimits(JSON.stringify(parsed.interpretationLimits));
+        assertAuditLimits(JSON.stringify(parsed.interpretationLimits));
     });
 
     test("empty report still prints catalog/window/limits and no skill rows", () => {
@@ -249,7 +260,7 @@ describe("renderSkillAudit", () => {
         expect(md).toContain("0 of 0");
         expect(md).toContain("120");
         expect(md).not.toContain("Skill 1");
-        assertLimits(md);
+        assertAuditLimits(md);
         const json = JSON.parse(renderSkillAudit(report, { share: true, json: true })) as { rows: unknown[] };
         expect(json.rows).toEqual([]);
         expect(json).toHaveProperty("attribution");
@@ -261,6 +272,24 @@ describe("renderSkillAudit", () => {
         renderSkillAudit(report, { share: true, json: true });
         renderSkillAudit(report, { share: false, json: false });
         expect(report).toEqual(snapshot);
+    });
+
+    test("share drops malformed generatedAt and windowStart instead of copying them", () => {
+        const poisonAt = "2026-09-06T12:00:00.000Z](https://evil.example/private)";
+        const poisonStart = "[click](/Users/necmttn/.claude/skills/secret.md)";
+        const report = baseReport({ generatedAt: poisonAt, windowStart: poisonStart });
+        const md = renderSkillAudit(report, { share: true, json: false });
+        expect(md).not.toContain(poisonAt);
+        expect(md).not.toContain(poisonStart);
+        expect(md).not.toContain("evil.example");
+        expect(md).not.toContain("/Users/necmttn");
+        expect(md).not.toContain("[click]");
+        expect(md).toContain("Spar sessions remain in observed counts.");
+        const parsed = JSON.parse(renderSkillAudit(report, { share: true, json: true })) as Record<string, unknown>;
+        expect(parsed.generatedAt).toBeNull();
+        expect(parsed.windowStart).toBeNull();
+        expect(JSON.stringify(parsed)).not.toContain("evil.example");
+        expect(JSON.stringify(parsed)).not.toContain("/Users/necmttn");
     });
 });
 
@@ -325,7 +354,7 @@ describe("renderSkillCorrection", () => {
         expect(out).toContain(receipt.after.sha256);
         expect(out).toContain("not-measured");
         expect(out).toContain("instruction equivalence");
-        assertLimits(out);
+        assertReceiptLimits(out);
         expect(out).not.toContain(AX_ATTRIBUTION_MD);
         expect(out).not.toMatch(/\bimproved\b|\bfaster\b|\bequivalent\b/i);
     });
@@ -337,7 +366,7 @@ describe("renderSkillCorrection", () => {
         expect(md).not.toContain(receipt.before.sha256);
         expect(md).not.toContain(receipt.after.sha256);
         expect(md).toContain(AX_ATTRIBUTION_MD);
-        assertLimits(md);
+        assertReceiptLimits(md);
 
         const parsed = JSON.parse(renderSkillCorrection(receipt, { share: true, json: true })) as Record<string, unknown>;
         expect(parsed.attribution).toBe(AX_ATTRIBUTION_TEXT);
@@ -351,6 +380,9 @@ describe("renderSkillCorrection", () => {
         expect(parsed.byteDeltaAbs).toBe(25);
         expect(parsed.outcome).toBe("not-measured");
         expect(ownKeys(parsed)).not.toContain("secret");
+        const limits = parsed.interpretationLimits as string[];
+        expect(limits.join("\n")).toContain("exact input file bytes");
+        expect(limits.join("\n")).not.toContain("cached file size");
     });
 
     test("zero baseline yields null percent; growth and empty files are honest", () => {
@@ -408,5 +440,19 @@ describe("renderSkillCorrection", () => {
         renderSkillCorrection(receipt, { share: true, json: true });
         renderSkillCorrection(receipt, { share: false, json: false });
         expect(receipt).toEqual(snapshot);
+    });
+
+    test("share drops a malformed generatedAt instead of copying it", () => {
+        const clean = receiptOf(new Uint8Array(8), new Uint8Array(4));
+        const poison = "2026-09-06T15:04:05.000Z **leak** [x](https://evil.example)";
+        const dirty = { ...clean, generatedAt: poison } as SkillCorrectionReceipt;
+        const md = renderSkillCorrection(dirty, { share: true, json: false });
+        const parsed = JSON.parse(renderSkillCorrection(dirty, { share: true, json: true })) as Record<string, unknown>;
+        expect(md).not.toContain(poison);
+        expect(md).not.toContain("evil.example");
+        expect(md).not.toContain("**leak**");
+        expect(parsed.generatedAt).toBeNull();
+        expect(JSON.stringify(parsed)).not.toContain("evil.example");
+        assertReceiptLimits(md);
     });
 });

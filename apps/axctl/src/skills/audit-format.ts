@@ -22,9 +22,19 @@ const INTERPRETATION_LIMITS = [
 ] as const;
 
 const RECEIPT_LIMITS = [
-    ...INTERPRETATION_LIMITS,
+    "Byte counts are exact input file bytes, not cached size, tokens, cost, quota, or quality.",
     "A byte change does not show instruction equivalence or performance.",
+    "This output does not measure quality, cost, or quota improvement.",
 ] as const;
+
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const asIsoTimestamp = (value: unknown): string | null => {
+    if (typeof value !== "string" || !ISO_TIMESTAMP.test(value)) return null;
+    return Number.isFinite(Date.parse(value)) ? value : null;
+};
+
+const formatIso = (value: string | null): string => value ?? "-";
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 const MD_SPECIALS = /([\\`*_[\]()|])/g;
@@ -87,8 +97,8 @@ const pickShareRow = (row: SkillAuditRow, index: number): ShareAuditRow => ({
 
 const pickReportMeta = (report: SkillAuditReport) => ({
     schemaVersion: 1 as const,
-    generatedAt: asString(report.generatedAt),
-    windowStart: asString(report.windowStart),
+    generatedAt: asIsoTimestamp(report.generatedAt),
+    windowStart: asIsoTimestamp(report.windowStart),
     windowDays: asFinite(report.windowDays),
     budgetBytes: asFinite(report.budgetBytes),
     catalogSkills: asFinite(report.catalogSkills),
@@ -141,7 +151,7 @@ const auditMarkdown = (report: SkillAuditReport, share: boolean): string => {
     const body = [
         "# Skill audit",
         "",
-        `- Window: ${meta.windowStart} · ${meta.windowDays} days`,
+        `- Window: ${formatIso(meta.windowStart)} to ${formatIso(meta.generatedAt)} · ${meta.windowDays} days`,
         `- Catalog: ${meta.catalogSkills} skills`,
         `- Missing size: ${meta.missingBytes}`,
         `- Observed: ${meta.observedSkills}`,
@@ -185,7 +195,7 @@ const receiptStats = (receipt: SkillCorrectionReceipt) => {
     const percentReduction = beforeBytes === 0 ? null : ((beforeBytes - afterBytes) / beforeBytes) * 100;
     return {
         schemaVersion: 1 as const,
-        generatedAt: asString(receipt.generatedAt),
+        generatedAt: asIsoTimestamp(receipt.generatedAt),
         beforeBytes,
         afterBytes,
         beforeSha: asString(receipt.before?.sha256),
@@ -230,7 +240,7 @@ const receiptMarkdown = (receipt: SkillCorrectionReceipt, share: boolean): strin
     const lines = [
         "# Skill correction receipt",
         "",
-        `- Generated: ${s.generatedAt}`,
+        `- Generated: ${formatIso(s.generatedAt)}`,
         `- Before: ${s.beforeBytes} bytes`,
         `- After: ${s.afterBytes} bytes`,
         deltaLine,
