@@ -1,11 +1,11 @@
 ---
 name: efficient-dispatch
-description: Model-routing orchestration for any expensive frontier model (Fable, Opus, GPT-5.x) - the main model keeps judgment and Q&A review, mechanical subagent dispatches carry an explicit cheaper model, and ax measures whether the routing actually worked. Use when orchestrating codebase-heavy or token-heavy work with subagents, when dispatching Agent tasks without a model, when the user says "route to cheaper models", "efficient dispatch", "optimize model spend", or asks where their token spend goes. Pairs with the route-dispatch hook (deterministic backstop) and `ax dispatches` (evidence). Do NOT fire on single-shot questions or tiny tasks with no dispatching.
+description: Assign independent agent tasks by model capability and cost, then measure routing with AX. Use for substantial parallel work or cost analysis.
 ---
 
 # efficient-dispatch - routed, measured, verified
 
-The main model is the orchestrator and Q&A reviewer. Mechanical work runs on
+The main model is the orchestrator and Q&A reviewer. Use the model identifiers available in the current agent environment; provider-specific names below are examples, not universal identifiers. Mechanical work runs on
 cheaper models - and unlike guidance-only approaches, every claim here is
 checkable against your own ax graph.
 
@@ -69,7 +69,7 @@ mirror it:
 <!-- ax:routing-table -->
 | class | description pattern | model |
 |---|---|---|
-| spec-review | `^spec review` | sonnet |
+| spec-review | `^spec review` | strong review model |
 | search-locate | `^(pattern-find\|locate\|find\|map\|sweep\|grep)` | haiku |
 | research | `^(research\|investigate docs\|study)` | sonnet |
 | well-specified-impl | `^implement ` | sonnet |

@@ -1,6 +1,6 @@
 ---
 name: release-announcement
-description: Draft or revise ax release announcements and website changelog pages. Triggers when the user says "write release notes", "draft release announcement", "prepare changelog", "release page", "version page", "what changed in vX.Y.Z", "generate announcement for vX.Y.Z", or asks for a release narrative. Uses Release Please range evidence, git changed files/commits, and ax sessions/recall to explain how the release got there. Do NOT trigger for ordinary commit messages or unrelated docs.
+description: Draft AX release announcements and changelog pages from the release range and session evidence.
 role: framing
 ---
 

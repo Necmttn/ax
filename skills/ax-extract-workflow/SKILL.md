@@ -1,6 +1,6 @@
 ---
 name: ax-extract-workflow
-description: Reconstruct the workflow behind a past artifact - "what made X work" / "extract workflow from <date|sha>" / "how did we ship Y". Uses ax to find the relevant sessions and narrate the ordered skill arcs that produced the result. Triggers on "what made X work", "how did we build Y", "extract workflow from <date>", "extract workflow from <sha>", "what was the workflow around <topic>", "show me how I shipped <feature>", "reconstruct the recipe for <artifact>". Do NOT fire on generic "show recent activity" - this skill is for reconstructing the workflow behind a specific artifact.
+description: Reconstruct the sessions, decisions, and skill sequence behind a shipped artifact, date, or commit.
 role: framing
 ---
 

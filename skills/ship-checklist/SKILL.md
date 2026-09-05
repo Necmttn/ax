@@ -1,6 +1,6 @@
 ---
 name: ship-checklist
-description: Definition-of-done checklist for shipping a new write, signal, table, edge, or query to the ax graph. Use when adding a SurrealDB table/edge/field, an ingest derive-stage, a new analytic query, or any new ax capability - before opening the PR. Ensures every write gets an on-demand read AND a proactive (agent-facing) read AND docs/distribution, not just the write. Triggers on "ship", "new signal", "new table/edge", "new lens/query", "wire this up", "is this done", or finishing an ax feature branch.
+description: Verify read surfaces, agent discovery, and distribution when adding AX graph writes, ingest stages, or analytic queries.
 ---
 
 # ship-checklist - every write needs a read path an agent can find

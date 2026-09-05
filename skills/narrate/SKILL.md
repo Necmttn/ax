@@ -1,6 +1,6 @@
 ---
 name: ax-narrate
-description: Write the agent-generated narration of the current session - the reviewable story of what changed, including what never reaches a PR (user corrections, abandoned attempts, tool failures). Triggers on "narrate this session", "summarize what changed", "write the session story", "narrate what we did", "session narration". Output is .ax/narrations/<session-id>.json for the ax studio narration view. Do NOT fire on "summarize this file" or generic recap questions answered inline - this skill writes a structured artifact.
+description: Write a structured AX session narration when the user requests a session story or narration artifact.
 role: verification
 ---
 

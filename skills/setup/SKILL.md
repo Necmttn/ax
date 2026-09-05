@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Install + verify ax (the agent experience layer). Triggers when the user says "install ax", "set up ax", "ax not found", "ax doctor", "is ax running", "fix ax install", "first-time ax setup", or any setup question about the ax CLI / skills / daemon. Walks the install via the install.sh + skills.sh + first ingest, validates with `ax doctor`, and points the user at ax:retro (experiment loop) and ax:extract-workflow (reconstruct workflow behind shipped artifacts).
+description: Install or repair the AX CLI and skill setup, then verify local operation with ax doctor.
 ---
 
 # ax:setup

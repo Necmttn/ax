@@ -1,6 +1,6 @@
 ---
 name: retro-meta
-description: Deep retro of retros - investigation pass that surfaces improvements across older retros and the current ax setup. External AI agent drives the reasoning with high thinking enabled. Triggers when user says "deep retro", "investigate ax", "what should I fix in my setup", "retro of retros", or invokes /ax:retro-meta. Use after `ax:retro` if proposals are sparse or you want broader exploration.
+description: Investigate recurring patterns across AX retrospectives and propose broader setup improvements.
 ---
 
 # ax:retro-meta - deep retro of retros

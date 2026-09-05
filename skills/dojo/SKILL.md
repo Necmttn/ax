@@ -1,6 +1,6 @@
 ---
 name: dojo
-description: Surplus-quota training loop over the ax graph - the agent burns the remaining 5h/7d plan-quota window on self-improvement: locking pending verdicts, filling briefs, backtesting routing classes, minting proposals, running worktree experiments, and drafting upstream issue reports. Triggers when the user says "/dojo", "enter the dojo", "dojo time", "train overnight", "burn my surplus quota", "dream mode" (legacy name), or invokes /loop /dojo. Requires ax (axctl) on PATH and the local SurrealDB running. Do NOT auto-trigger on unrelated work or when the user merely mentions quotas.
+description: Run a user-requested, quota-bounded AX improvement session, including proposals, verdicts, and worktree experiments.
 ---
 
 # ax:dojo - overnight training loop
@@ -10,6 +10,8 @@ You are entering a budget-bounded self-improvement loop. The brain is
 docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
 
 ## Entry
+
+AX uses an embedded DuckDB cache and SQLite judgment sidecar. No SurrealDB server is required. Use `ax doctor` to check local readiness.
 
 1. Run `ax dojo agenda --json`. If it fails with a connection error, tell the user
    to run `ax doctor` and STOP.
