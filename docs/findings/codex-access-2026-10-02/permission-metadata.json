@@ -1,0 +1,3024 @@
+{
+  "captured_utc": "2026-10-02T15:39:30.784966+00:00",
+  "source": "allowlisted existing session metadata and boundary errors",
+  "sessions": [
+    {
+      "session": "01a0fac7-9d48-79e3-bfb8-0d73e1e102b5",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T12-03-01-01a0fac7-9d48-79e3-bfb8-0d73e1e102b5.jsonl",
+      "settings": [
+        {
+          "line": 52,
+          "time_utc": "2026-10-02T04:08:07.317Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 201,
+          "time_utc": "2026-10-02T04:16:27.175Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 251,
+          "time_utc": "2026-10-02T04:24:20.441Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 567,
+          "time_utc": "2026-10-02T07:07:20.519Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 568,
+          "time_utc": "2026-10-02T07:11:40.675Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 847,
+          "time_utc": "2026-10-02T13:24:14.952Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 865,
+          "time_utc": "2026-10-02T13:26:51.773Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 899,
+          "time_utc": "2026-10-02T13:35:35.642Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 909,
+          "time_utc": "2026-10-02T14:13:41.018Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 929,
+          "time_utc": "2026-10-02T15:18:02.584Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1008,
+          "time_utc": "2026-10-02T15:25:36.776Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T04:04:01.429Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 54,
+          "time_utc": "2026-10-02T04:08:07.340Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 203,
+          "time_utc": "2026-10-02T04:16:27.203Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 253,
+          "time_utc": "2026-10-02T04:24:20.475Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 573,
+          "time_utc": "2026-10-02T07:11:41.456Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 851,
+          "time_utc": "2026-10-02T13:24:15.038Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 864,
+          "time_utc": "2026-10-02T13:26:51.773Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 901,
+          "time_utc": "2026-10-02T13:35:35.734Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 911,
+          "time_utc": "2026-10-02T14:13:41.085Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 931,
+          "time_utc": "2026-10-02T15:18:02.627Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1010,
+          "time_utc": "2026-10-02T15:25:36.799Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        }
+      ],
+      "tool_errors": [
+        {
+          "line": 609,
+          "time_utc": "2026-10-02T07:12:41.690Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "git"
+          ]
+        },
+        {
+          "line": 1018,
+          "time_utc": "2026-10-02T15:25:49.211Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": []
+        }
+      ]
+    },
+    {
+      "session": "01a0fac0-91df-7392-908a-5238d9f77cf4",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T11-55-19-01a0fac0-91df-7392-908a-5238d9f77cf4.jsonl",
+      "settings": [
+        {
+          "line": 698,
+          "time_utc": "2026-10-02T04:25:53.457Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 1030,
+          "time_utc": "2026-10-02T07:07:17.577Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1031,
+          "time_utc": "2026-10-02T07:11:40.223Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1153,
+          "time_utc": "2026-10-02T13:32:33.750Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T03:55:53.317Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 697,
+          "time_utc": "2026-10-02T04:25:53.457Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1036,
+          "time_utc": "2026-10-02T07:11:40.695Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1157,
+          "time_utc": "2026-10-02T13:32:33.913Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/farm-s2-c-flows",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        }
+      ],
+      "tool_errors": [
+        {
+          "line": 1060,
+          "time_utc": "2026-10-02T07:12:30.538Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "herdr",
+            "git"
+          ]
+        }
+      ]
+    },
+    {
+      "session": "01a0fa8f-af00-7aa1-b22f-85bbf745fac7",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T11-01-55-01a0fa8f-af00-7aa1-b22f-85bbf745fac7.jsonl",
+      "settings": [
+        {
+          "line": 108,
+          "time_utc": "2026-10-02T04:07:37.122Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 118,
+          "time_utc": "2026-10-02T04:10:47.429Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 130,
+          "time_utc": "2026-10-02T04:11:34.573Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": null,
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 193,
+          "time_utc": "2026-10-02T07:07:23.602Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 194,
+          "time_utc": "2026-10-02T07:11:41.238Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 277,
+          "time_utc": "2026-10-02T13:33:53.982Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":danger-full-access"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 278,
+          "time_utc": "2026-10-02T13:33:56.103Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":danger-full-access"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 1286,
+          "time_utc": "2026-10-02T15:18:01.817Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":danger-full-access"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 1373,
+          "time_utc": "2026-10-02T15:25:06.068Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":danger-full-access"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        },
+        {
+          "line": 1505,
+          "time_utc": "2026-10-02T15:35:31.390Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":danger-full-access"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps"
+          ],
+          "permission_profile": {
+            "type": "disabled"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T03:02:33.736Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 110,
+          "time_utc": "2026-10-02T04:07:37.151Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 120,
+          "time_utc": "2026-10-02T04:10:47.457Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 132,
+          "time_utc": "2026-10-02T04:11:34.621Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 199,
+          "time_utc": "2026-10-02T07:11:42.084Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 284,
+          "time_utc": "2026-10-02T13:33:56.710Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1174,
+          "time_utc": "2026-10-02T14:19:34.891Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1183,
+          "time_utc": "2026-10-02T14:20:29.509Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1202,
+          "time_utc": "2026-10-02T14:21:25.626Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1211,
+          "time_utc": "2026-10-02T14:29:21.238Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1238,
+          "time_utc": "2026-10-02T14:49:47.971Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1249,
+          "time_utc": "2026-10-02T14:58:19.992Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1267,
+          "time_utc": "2026-10-02T15:03:30.635Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1278,
+          "time_utc": "2026-10-02T15:17:41.232Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1288,
+          "time_utc": "2026-10-02T15:18:01.845Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1372,
+          "time_utc": "2026-10-02T15:25:06.068Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1483,
+          "time_utc": "2026-10-02T15:34:31.200Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1507,
+          "time_utc": "2026-10-02T15:35:31.423Z",
+          "cwd": "/Users/necmttn/Projects/apps",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        }
+      ],
+      "tool_errors": [
+        {
+          "line": 217,
+          "time_utc": "2026-10-02T07:12:07.665Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "herdr",
+            "git"
+          ]
+        },
+        {
+          "line": 251,
+          "time_utc": "2026-10-02T07:13:02.503Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "herdr",
+            "git"
+          ]
+        },
+        {
+          "line": 261,
+          "time_utc": "2026-10-02T07:13:20.242Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "fatal: Unable to create '/Users/necmttn/Projects/apps/.git/worktrees/ci-creators-local-tests/index.lock': Operation not permitted",
+            "fatal: Unable to create '/Users/necmttn/Projects/apps/.git/worktrees/ci-creators-local-tests/index.lock': Operation not permitted"
+          ],
+          "command_families": [
+            "git"
+          ]
+        }
+      ]
+    },
+    {
+      "session": "01a0fac0-76a0-74b0-89d4-e69898327dfd",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T11-55-12-01a0fac0-76a0-74b0-89d4-e69898327dfd.jsonl",
+      "settings": [
+        {
+          "line": 954,
+          "time_utc": "2026-10-02T07:07:16.121Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 955,
+          "time_utc": "2026-10-02T07:11:39.643Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1035,
+          "time_utc": "2026-10-02T07:18:55.850Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1130,
+          "time_utc": "2026-10-02T13:32:33.410Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-infra/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T03:55:53.104Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 960,
+          "time_utc": "2026-10-02T07:11:40.864Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1034,
+          "time_utc": "2026-10-02T07:18:55.850Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1134,
+          "time_utc": "2026-10-02T13:32:33.527Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-infra",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        }
+      ],
+      "tool_errors": []
+    },
+    {
+      "session": "01a0fac0-6052-7120-afee-696c3df50f13",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T11-55-06-01a0fac0-6052-7120-afee-696c3df50f13.jsonl",
+      "settings": [
+        {
+          "line": 990,
+          "time_utc": "2026-10-02T07:07:14.830Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-research"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 991,
+          "time_utc": "2026-10-02T07:11:38.923Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-research"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1332,
+          "time_utc": "2026-10-02T13:32:33.080Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-research"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1350,
+          "time_utc": "2026-10-02T13:35:42.505Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-research"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-research/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T03:55:52.787Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 996,
+          "time_utc": "2026-10-02T07:11:39.895Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1336,
+          "time_utc": "2026-10-02T13:32:33.189Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1349,
+          "time_utc": "2026-10-02T13:35:42.505Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-research",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        }
+      ],
+      "tool_errors": [
+        {
+          "line": 1022,
+          "time_utc": "2026-10-02T07:12:25.137Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "herdr"
+          ]
+        },
+        {
+          "line": 1055,
+          "time_utc": "2026-10-02T07:13:56.745Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "fatal: Unable to create '/Users/necmttn/Projects/apps/.git/worktrees/cx-research/index.lock': Operation not permitted"
+          ],
+          "command_families": [
+            "git"
+          ]
+        }
+      ]
+    },
+    {
+      "session": "01a0fac0-45d5-7d83-abfc-1ea53afda6ce",
+      "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T11-54-59-01a0fac0-45d5-7d83-abfc-1ea53afda6ce.jsonl",
+      "settings": [
+        {
+          "line": 1068,
+          "time_utc": "2026-10-02T07:07:13.929Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1069,
+          "time_utc": "2026-10-02T07:11:38.373Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1088,
+          "time_utc": "2026-10-02T07:14:24.450Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        },
+        {
+          "line": 1271,
+          "time_utc": "2026-10-02T13:32:32.794Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "active_permission_profile": {
+            "id": ":workspace"
+          },
+          "runtime_workspace_roots": [
+            "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+          ],
+          "permission_profile": {
+            "type": "managed",
+            "file_system": {
+              "type": "restricted",
+              "entries": [
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "root"
+                    }
+                  },
+                  "access": "read"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar"
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "slash_tmp"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "special",
+                    "value": {
+                      "kind": "tmpdir"
+                    }
+                  },
+                  "access": "write"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.git"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.agents"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.codex"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                },
+                {
+                  "path": {
+                    "type": "path",
+                    "path": "/Users/necmttn/Projects/apps-worktrees/cx-avatar/.aws"
+                  },
+                  "access": "read",
+                  "missing_path_behavior": "skip"
+                }
+              ]
+            },
+            "network": "restricted"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "line": 8,
+          "time_utc": "2026-10-02T03:55:52.364Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "danger-full-access"
+          }
+        },
+        {
+          "line": 1074,
+          "time_utc": "2026-10-02T07:11:38.879Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1087,
+          "time_utc": "2026-10-02T07:14:24.450Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        },
+        {
+          "line": 1275,
+          "time_utc": "2026-10-02T13:32:32.935Z",
+          "cwd": "/Users/necmttn/Projects/apps-worktrees/cx-avatar",
+          "approval_policy": "never",
+          "sandbox_policy": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          }
+        }
+      ],
+      "tool_errors": [
+        {
+          "line": 1130,
+          "time_utc": "2026-10-02T07:15:14.361Z",
+          "tool": "exec",
+          "sandbox_policy_at_last_turn": {
+            "type": "workspace-write",
+            "network_access": false,
+            "exclude_tmpdir_env_var": false,
+            "exclude_slash_tmp": false
+          },
+          "errors": [
+            "Error: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }"
+          ],
+          "command_families": [
+            "herdr",
+            "git"
+          ]
+        }
+      ]
+    }
+  ]
+}

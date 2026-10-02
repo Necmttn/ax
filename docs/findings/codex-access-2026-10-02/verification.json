@@ -1,0 +1,14 @@
+{
+  "script_syntax": "pass",
+  "probe_file_cleanup": "pass",
+  "probe_files_checked": 4,
+  "metadata_sessions": 6,
+  "session_identity_guard": "pass: mismatched session exits 2 before probes",
+  "installed_fleet_changes": "not modified by this investigation",
+  "daemon_log_marker_counts": {
+    "thread_settings_applied": 0,
+    "thread/resume": 0,
+    "sandbox": 0,
+    "permission": 1
+  }
+}
