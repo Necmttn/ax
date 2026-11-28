@@ -1,0 +1,3 @@
+# w1-ci-static-libcpp
+
+Fix PR #798 CI failure only. GitHub run `31867085443`, DuckDB job fails at `scripts/build-duckdb.sh:141` with `STATIC_LIBCPP=1: command not found`. Diagnose the shell invocation and make the custom FTS-static DuckDB CI artifact build correctly on Linux. Preserve the new custom-artifact job and air-gap smoke; no test skipping or weakening. Add a regression test for the script/CI invocation if practical. Run focused tests plus YAML/shell validation. Commit excluding BRIEF.md/REPORT.md, write REPORT.md, append a DONE/BLOCKED signal to `/tmp/fleet-v2-duckdb.signals`. Do not push/merge.
