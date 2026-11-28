@@ -68,6 +68,7 @@ const LOG_ALLOWLIST: Record<string, ReadonlySet<string>> = {
     codex: new Set([
         "codex.sse_event", "codex.api_request", "codex.user_prompt",
         "codex.turn_ttft", "codex.conversation_starts",
+        "codex.tool_decision", "codex.tool_result",
     ]),
     claude: new Set([
         "claude_code.tool_decision",
