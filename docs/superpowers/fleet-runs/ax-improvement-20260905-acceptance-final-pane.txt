@@ -1,0 +1,47 @@
+
+  ⎿  PreToolUse:Bash says: Use Read instead of `cat` for single-file reads (supports
+     offset/limit, integrates with edit tracking).
+
+⏺ mbp/acceptance — test-only correction committed as f97b7389ff9282f901648f568794d56c16fca47e.
+
+  Not pushed, not merged.
+
+
+  Root is right: in v3 I tightened that test to demand exactly one ok and one wrong_status,
+  which pins an interleaving nothing forces. The second caller's answer depends on when it
+  looked, and four answers are all correct — proposal still open (phase-one gate loses →
+  wrong_status), the claim mid-flight (a legitimate resume → ok), the finished row
+  (wrong_status), or its exists probe seeing the published file (scaffold_exists).
+
+  What changed. The allowed set is restored to ok | wrong_status | scaffold_exists with at
+  least one ok, and the reasoning is written into the test so it does not get "tightened"
+  again. I chose restored outcomes over a read barrier because a barrier would exist only to
+  serve the assertion, and the losing-claim behaviour is already deterministic elsewhere: a
+  stale first accept never overwrites a finished, verdict-locked experiment and a first accept
+  loses to a winner experiment stored under a different id construct the state instead of
+  racing for it. Those two own that assertion.
+
+  The preserved guarantees are stronger than before: exactly one <sig>.md and it is a regular
+  file; it holds one brief — the # ax task: <sig> (form=guidance) heading appears exactly
+  once, so a concatenated second copy would fail; no staging litter from either attempt;
+  durable state published, with experiment task_emitted and proposal accepted.
+
+  One thing worth flagging: my first attempt at the written-once check counted the ax marker,
+  which appears three times in a single rendered brief, so it failed for that reason alone. I
+  moved the anchor to the heading. REPORT.md records that rather than presenting a clean first
+  pass.
+
+  Exit codes: bun test apps/axctl/src/improve/agent-accept.test.ts → 0 (32 pass, 0 fail). The
+  race test alone, 8 consecutive runs → 0 each. Only the focused acceptance suite ran, per
+  your instruction.
+
+  git show --stat HEAD is one file, apps/axctl/src/improve/agent-accept.test.ts (+29 / −7) —
+  no production file touched, so no compiler or gate run is implied. The full gate is yours.
+
+✻ Brewed for 5m 58s · done 12:35 AM
+
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ run the full gate now
+──────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Opus 5 | Ctx: 328.1k | ⎇ fix/1129-fix-improv...  |  5h 60% → 02:39 · 7d 38% · CONS…
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← 2 agents

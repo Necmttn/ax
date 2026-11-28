@@ -1,0 +1,200 @@
+  experiment(proposal) is UNIQUE, so the different-ID winner already survives. The remaining
+  problem is classifying that unique conflict. Use ON CONFLICT DO NOTHING without the (id)
+  target so either unique conflict produces created===0 and AcceptRaceLostError. Add a real
+  different-ID/open-proposal regression proving the winner row, checkpoints, and proposal
+  status remain unchanged, no task publishes, and owned staging is removed. Do not redesign
+  the transaction or add a broader guard if this proves the contract. Run the focused
+  acceptance suite; repeat compiler checks only if the small correction introduces a new type
+  concern. Update REPORT.md and commit. Root owns the full gate. No push or merge.
+
+
+
+
+
+  Ran 6 shell commands
+
+⏺ mbp/acceptance — v4 correction committed as 0c45bc908150038220bde5595931332cc3cdd4bc. Not
+  pushed, not merged.
+
+  Root's narrowing is right, and the test proved it before the fix. experiment is UNIQUE on id
+  and on proposal (experiment_proposal_uq, schema.sidecar.sql:175), so the winner's row
+  already survived. The defect was purely classification: ON CONFLICT (id) DO NOTHING named a
+  target, so it absorbed only an id collision. When the winner's row carried a different id —
+  ax retro emit's registration and an accept derive ids their own way — the insert hit
+  experiment_proposal_uq, which the clause did not cover, and SQLite raised UNIQUE constraint
+
+  failed: experiment.proposal. A lost race surfaced as a raw database fault instead of a
+  wrong_status result.
+
+  The fix is the one token: the target is dropped. Either unique conflict now yields created
+  === 0 and AcceptRaceLostError. The message names the proposal rather than this attempt's id,
+  since the row that won may not carry it. The transaction is otherwise untouched — no
+
+  redesign, no broader guard.
+
+
+
+  Regression (a first accept loses to a winner experiment stored under a different id): an
+  open proposal whose experiment lives under winner-experiment-row — asserted different from
+  stableId("experiment", [proposal]) — with locked_verdict='adopted', its own task_path, and a
+
+  checkpoint carrying the user's verdict. It proves the full contract: result is wrong_status
+  not a raised error; the winner row is unchanged down to id, verdict, created_at and
+  task_path; its checkpoint survives with user_verdict='adopted'; the proposal is still open,
+
+  which is what shows the phase rolled back whole; nothing published at the accept's own path;
+  the attempt's staging file is gone.
+
+  Written first, it failed with exactly error: UNIQUE constraint failed: experiment.proposal —
+  the defect itself. Mutation check: restoring ON CONFLICT (id) fails exactly this test (31
+
+  pass / 1 fail).
+
+  Exit codes: bun test apps/axctl/src/improve/agent-accept.test.ts 0 (32 pass) · bun test
+
+  apps/axctl/src/improve/ 0 (137 pass).
+
+  I did not repeat the compiler checks. This change touched a SQL string literal, an error
+  message string, and comments — no signature, type, or export changed — so the v3 runs (bun
+  run typecheck exit 0, bunx tsc --noEmit -p tsconfig.json exit 0) still describe this tree.
+
+  REPORT.md says that explicitly rather than implying a fresh run.
+
+✻ Sautéed for 2m 22s · done 12:29 AM
+
+
+
+❯ One test-only precision correction remains. Read /tmp/ax-1129-review-feedback-v4.md. The
+  unsynchronized concurrent-first-accept test must allow valid outcomes from different
+
+  observation times. Preserve one-file, no-overwrite, and durable-state assertions. The
+  deterministic transaction test owns the losing-claim assertion. Do not change production
+  code. Run only the focused acceptance suite after the test correction. Update REPORT.md and
+  commit. Do not run the full gate, push, or merge.
+
+  Read 1 file, ran 9 shell commands
+  ⎿  PreToolUse:Bash says: Use Read instead of `cat` for single-file reads (supports
+     offset/limit, integrates with edit tracking).
+
+
+
+⏺ mbp/acceptance — test-only correction committed as f97b7389ff9282f901648f568794d56c16fca47e.
+  Not pushed, not merged.
+
+  Root is right: in v3 I tightened that test to demand exactly one ok and one wrong_status,
+
+  which pins an interleaving nothing forces. The second caller's answer depends on when it
+  looked, and four answers are all correct — proposal still open (phase-one gate loses →
+  wrong_status), the claim mid-flight (a legitimate resume → ok), the finished row
+
+  (wrong_status), or its exists probe seeing the published file (scaffold_exists).
+
+  What changed. The allowed set is restored to ok | wrong_status | scaffold_exists with at
+  least one ok, and the reasoning is written into the test so it does not get "tightened"
+  again. I chose restored outcomes over a read barrier because a barrier would exist only to
+  serve the assertion, and the losing-claim behaviour is already deterministic elsewhere: a
+  stale first accept never overwrites a finished, verdict-locked experiment and a first accept
+  loses to a winner experiment stored under a different id construct the state instead of
+  racing for it. Those two own that assertion.
+
+  The preserved guarantees are stronger than before: exactly one <sig>.md and it is a regular
+  file; it holds one brief — the # ax task: <sig> (form=guidance) heading appears exactly
+  once, so a concatenated second copy would fail; no staging litter from either attempt;
+  durable state published, with experiment task_emitted and proposal accepted.
+
+  One thing worth flagging: my first attempt at the written-once check counted the ax marker,
+  which appears three times in a single rendered brief, so it failed for that reason alone. I
+  moved the anchor to the heading. REPORT.md records that rather than presenting a clean first
+  pass.
+
+  Exit codes: bun test apps/axctl/src/improve/agent-accept.test.ts → 0 (32 pass, 0 fail). The
+  race test alone, 8 consecutive runs → 0 each. Only the focused acceptance suite ran, per
+
+  your instruction.
+
+  git show --stat HEAD is one file, apps/axctl/src/improve/agent-accept.test.ts (+29 / −7) —
+  no production file touched, so no compiler or gate run is implied. The full gate is yours.
+
+✻ Brewed for 5m 58s · done 12:35 AM
+
+❯ Perform one bounded read-only Opus review of issue 1140. Review worktree
+  /Users/necmttn/Projects/ax/.claude/worktrees/1140-fix, head 801eef02 against base 455dff0a.
+  Read its REPORT.md and five-file diff. Root removes a mounted obsolete Studio ingest
+  overlay and the retired c.live.ingestTrigger API call. Check deletion scope, retained
+
+  useIngestEvents refresh behavior, and all consumers of removed CSS selectors. Reuse
+  recorded checks: Studio typecheck zero errors, Studio build pass, 373
+  Studio/retired-endpoint tests pass with 832 assertions, root typecheck pass. Do not repeat
+  tests or compiler runs for unchanged code. Do not edit source, commit, push, or merge.
+  Write findings with severity and exact file references to /tmp/ax-1140-review.md. State
+  explicitly if no required correction exists. This is a short deletion review, not another
+  project audit. Report in short Simplified Technical English and stop.
+
+  Read 1 file, ran 11 shell commands
+  ⎿  PreToolUse:Bash says: Use Grep instead of
+     `W=/Users/necmttn/Projects/ax/.claude/worktrees/1140-fix
+     echo
+
+     rg
+     echo
+     rg
+     sed` for text search (returns structured matches).
+  ⎿  PreToolUse:Bash says: Use Grep instead of
+     `W=/Users/necmttn/Projects/ax/.claude/worktrees/1140-fix
+     rg
+     echo
+
+     rg` for text search (returns structured matches).
+  ⎿  PreToolUse:Bash says: Use Grep instead of
+     `W=/Users/necmttn/Projects/ax/.claude/worktrees/1140-fix
+     echo
+     rg
+     echo
+     rg
+
+     echo
+     rg` for text search (returns structured matches).
+
+⏺ Review complete. Findings are at /tmp/ax-1140-review.md.
+
+
+
+  Verdict: no required correction exists. The deletion is correct and complete. All three
+  findings are informational.
+
+  Deletion scope — correct. The deleted component had one export, IngestSplash. No source
+  reference to IngestSplash, api.ingest, or c.live.ingestTrigger remains; the only matches are
+  BRIEF.md and the historic build plan, which must not change. ingestTrigger exists nowhere
+  in apps/ or packages/, so the removed call could not compile. The server agrees:
+  contract/web-handler.ts:90 records the retirement and contract/skills-improve.test.ts:57
+  pins POST /api/ingest as unroutable. This removes dead code, not a working feature.
+
+  useIngestEvents — preserved. Still imported at Shell.tsx:4, still called at Shell.tsx:42,
+  still driving the live indicator at Shell.tsx:55-61. The hook depends only on
+  studioConnection and the query client, so CLI-driven refresh and query invalidation are
+  untouched.
+
+  Removed CSS selectors — no consumers. I searched all 18 selectors across apps/, packages/,
+  and scripts/. Zero consumers. The single text match is prose about an import graph in
+  queries/run-evidence.ts:27, not a class name. Braces in styles.css balance at 715/715, so no
+  rule block was cut in half.
+
+  Findings.
+  - F1, informational: use-ingest-stream.ts and poll-fallback.ts are now reachable only from
+    their own tests. REPORT.md declares this boundary, so the scope call is deliberate and
+    recorded.
+  - F2, informational: router/routes/live.ts:6 still says POST /api/ingest is served by the
+    contract router, which contradicts web-handler.ts:90. It was already wrong at base
+    455dff0a and the file is not in this diff.
+  - F3, informational: the lab.tsx comment edit is accurate. ["daemon-version"] now has one
+    consumer, and the new wording claims only cache reuse across mounts.
+
+  No test or compiler run was repeated.
+
+✻ Cogitated for 2m 4s · done 12:58 AM
+
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ signal 1140 review complete on the fallback file
+──────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Opus 5 | Ctx: 343.9k | ⎇ fix/1129-fix-improv...  |  5h 68% → 02:39 · 7d 40% · CONS…
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · PR #1138 · ← 2 agents
