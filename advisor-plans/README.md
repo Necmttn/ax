@@ -1,5 +1,15 @@
 # Repository cleanup plans
 
+## Current review
+
+[Make the agent improvement cycle reliable](006-continuous-improvement-audit.md) records the 2026-09-05 review at commit `455dff0a`.
+
+It identifies 12 findings and three product directions. Measurement repair has first priority. The user authorizes F01–F06. The report records correction branches and verification status.
+
+The [PR #1124 review](007-pr-1124-review.md) records four separate findings.
+
+The earlier plans below retain their original baseline. Check their findings against current code before implementation.
+
 **Audit baseline:** `5f06ce46`  
 **Created:** 2026-08-24
 

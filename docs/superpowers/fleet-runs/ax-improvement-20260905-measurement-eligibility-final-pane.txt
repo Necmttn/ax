@@ -1,0 +1,400 @@
+     return
+     };
+
+     /**
+     *
+     *
+     assert
+
+     s
+
+     old_loop
+     //
+     const
+     console.log(`
+     for
+     console.log(formatCheckpointHistoryLine(cp,
+     }'''
+     new_loop
+     //
+     console.log(`
+     for
+     console.log(formatCheckpointHistoryLine(cp,
+     }'''
+     assert
+     s
+     open(p,'w').write(s)
+
+
+
+     p='apps/axctl/src/cli/commands/improve-measurement-text.test.ts'
+     s=open(p).read()
+     s
+     formatCheckpointHistoryLine,
+     formatCheckpointSummary,
+     formatCurrentVerdictLine,
+     formatVerdictListLine,
+     measurementReasonText,
+     }
+     formatCheckpointHistoryLine,
+     formatCheckpointSummary,
+     formatCurrentVerdictLine,
+     formatVerdictListLine,
+     isCurrentCheckpointRow,
+     measurementReasonText,
+     }
+
+
+     old
+     new
+     const
+     latest_checkpoint:
+     current_reason:
+     };
+
+     test("the
+     expect(isCurrentCheckpointRow(live,
+     expect(isCurrentCheckpointRow(live,
+     });
+
+     test("a
+     //
+     //
+     for
+     {
+     {
+
+     {
+     ])
+     expect(isCurrentCheckpointRow(row,
+     }
+     });
+     });
+
+     describe("formatCheckpointSummary",
+     assert
+     s
+     open(p,'w').write(s)
+
+     #
+     p='apps/axctl/src/improve/retro-skill.test.ts'
+     s=open(p).read()
+     start
+     end
+     removed
+
+     s
+     s
+     if
+     pass
+     open(p,'w').write(s
+     PY
+     tail` for single-file reads (supports offset/limit, integrates with edit tracking).
+
+⏺ Now C8 — the Studio empty-state text (in the assigned component only):
+
+  Searched for 1 pattern, ran 3 shell commands
+
+⏺ No new items in the feedback file. Running the affected behavioral checks and one compiler
+  check with redirection and direct exit status:
+
+  Searched for 1 pattern, ran 6 shell commands
+
+⏺ Committed and signalled.
+
+
+
+  mbp/measurement-eligibility — DONE
+
+  Commit: 7227af003c916d0395f408021fe116bb66d39710 (fix(improve): distinguish unavailable
+  measurement data from verdicts). Working tree clean except BRIEF.md and REPORT.md, which
+  stay uncommitted. Nothing pushed, no PR, no merge.
+
+  Round-2 corrections, all applied as one batch after the running sweep finished:
+  1. Both opportunity counts windowed on matched_at > installedAt in the same statement, with
+     a production-DDL regression for rows cached against a previous installation.
+  2. currentCheckpointProjection now requires measurement_status === "measured" plus a finite
+     non-negative count; regressions for missing/unknown status and missing, non-numeric, NaN,
+     infinite and negative counts.
+  3. Refresh writes existing.id, so noncanonical history is updated in place; regression
+     covers an unreviewed and a reviewed noncanonical row.
+  4. Candidate resolution joins skill_candidate in both readers, with regressions each side —
+     including a production-DDL opportunities case where a dangling edge falls through to the
+     tool=<name> trigger and derives a row.
+
+  5. verdictCards reuses the projection with an explicit locked-experiment exclusion;
+     malformed/missing-status DTO regressions added.
+  6. isCurrentCheckpointRow marks a row current only when the recommendation is live;
+     everything else prints (historical).
+  7. Prose-only retro test removed (failure guidance reviewed by reading the skill);
+     structural order/prefix checks kept.
+  8. Studio empty-state copy no longer calls a zero trace bar a confirmed win.
+
+  Final verification, exit status captured directly with file redirection:
+  - Affected behavioral suites → /tmp/final-behavioral-1134.log, exit 0, 301 pass / 0 fail
+    across 28 files.
+  - bun run typecheck → /tmp/final-typecheck-1134.log, exit 0.
+
+  Background shells accounted for: 2 typechecks (completed, exit 0), the round-1 sweep
+  (completed, exit 0 — 1841 pass / 0 fail), 1 retained completion handle (completed), 4
+  redundant pollers stopped via TaskStop. No new broad suites or polling shells launched.
+
+  Untouched per the exclusion: Shell.tsx, ingest-splash.tsx, api.ingest and their styles
+
+  (#1140), and the three known standalone-Studio retired-control errors.
+
+  Flagged in REPORT.md, not fixed: TraceStrip still applies an is-win class when the last bar
+  is zero — the review named the text, and the class change would reach into the shared
+  stylesheet.
+
+  Signal appended to /tmp/fleet-ax-improvement-20260905.signals (fleetctl not retried); report
+  at /Users/necmttn/Projects/ax/.claude/worktrees/1134-fix/REPORT.md.
+
+✻ Sautéed for 9m 17s · done 1:31 AM
+
+❯ Root requires the visual correction too. In the assigned ExperimentsSection component,
+  remove TraceStrip lastIsZero and its automatic is-win class when the last opportunity count
+  is zero. Preserve the human-locked verdict accent. Do not edit any CSS or excluded overlay
+  file. Run only the component tests with direct exit status, update REPORT.md, and commit
+  this small correction. Root will inspect the rendered trace. Do not repeat broad tests or
+  typechecks, push, or merge.
+
+
+  Searched for 3 patterns, ran 6 shell commands
+  ⎿  PreToolUse:Bash says: Use Grep instead of `grep` for text search (returns structured
+     matches).
+
+⏺ Visual correction committed.
+
+  mbp/measurement-eligibility — visual correction DONE
+
+  Head: 57ffb63883180d6845eb6b708b1039481741cd09 (fix(studio): stop marking a zero-opportunity
+  trace as a win), on top of 7227af00.
+
+  Change (assigned component only): TraceStrip no longer computes lastIsZero and no longer
+  adds is-win; the strip renders a constant experiment-trace class. The human-locked verdict
+  accent is preserved — accent still flows to the addressed bars as experiment-trace-addr
+  accent-<colour>. A short comment records why the automatic marker was wrong: a last bar at
+  zero is a window that measured nothing, which #1134 reports as insufficient data.
+
+  Files touched: apps/studio/src/components/experiments-section.tsx and its test only. No CSS,
+
+  no Shell.tsx / ingest-splash.tsx / api.ingest.
+
+  Regressions added (two, using the existing studio renderToStaticMarkup pattern): an
+  insufficient-data window emits class="experiment-trace" and no is-win; a locked adopted
+  verdict still emits experiment-trace-addr accent-green. Both fail against the previous code.
+
+  Verification: bun test apps/studio/src/components/experiments-section.test.ts →
+  /tmp/final-trace-1134.log, exit 0, 8 pass / 0 fail. No broad suites, no typecheck, no push,
+  no merge.
+
+  REPORT.md updated with a "Round-3 correction (root, visual)" section; the earlier is-win
+  concern is replaced by a note that the now-unreferenced .is-win rule remains in the shared
+  stylesheet, left untouched as instructed. Working tree is clean apart from BRIEF.md and
+  REPORT.md. Signal line appended to /tmp/fleet-ax-improvement-20260905.signals.
+
+✻ Baked for 1m 14s · done 1:33 AM
+
+❯ Root real-cycle verification finds a blocking UTC bug in derive-opportunities.ts. Evidence:
+
+  /tmp/ax-improvement-cycle-check.log and /tmp/ax-improvement-cycle-check.ts. A correction
+  at 17:32 UTC becomes matched_at 09:32 UTC on the UTC+8 host. CAST(ts AS VARCHAR) loses
+  timezone; tsParam/new Date then interprets local time. Fix all timestamp projections in
+  this assigned file to explicit UTC strings before JS parsing, including hook, call,
+  invocation, turn, skill invocation times. Use a supported strftime ISO Z form. Do not
+  change global tsParam or broaden the seam. Add a production-DDL regression with non-UTC
+  timezone and exact matched_at comparison. Bump the opportunity derivation token so old
+  shifted rows require derivation. Run affected tests and the compiler only if changed types
+  require it; capture direct exit statuses. Commit and update REPORT.md. Root will rerun the
+  complete accept/lint/derive/checkpoint/verdict cycle. No push or merge.
+
+
+
+
+  ⎿  PreToolUse:Bash says: Use Grep instead of `grep` for text search (returns structured
+     matches).
+
+⏺ Now bump the derivation token and add the module note:
+
+
+
+  Ran 1 shell command
+  ⎿  PreToolUse:Bash says: Use Grep instead of `python3
+     p='apps/axctl/src/ingest/opportunity-cache-version.ts'
+     s=open(p).read()
+     old
+
+     *
+     *
+     *
+     *
+     *
+     */
+     export
+     assert
+     s
+     open(p,'w').write(s)
+
+     p='apps/axctl/src/ingest/derive-opportunities.ts'
+     s=open(p).read()
+     old
+
+     new
+     *
+     *
+     *
+     *
+     assert
+     s
+     open(p,'w').write(s)
+     PY
+     grep` for text search (returns structured matches).
+
+⏺ Now the production-DDL regression under a non-UTC timezone:
+
+  Searched for 1 pattern, read 1 file, ran 8 shell commands
+  ⎿  PreToolUse:Bash says: Use Grep instead of `cp
+     python3
+     p='apps/axctl/src/ingest/derive-opportunities.ts'
+     s=open(p).read()
+     s=s.replace('''
+     FROM
+     FROM
+     open(p,'w').write(s)
+
+     PY
+     AX_NO_AUTO_INGEST=1
+     echo
+     cp
+     tail` for single-file reads (supports offset/limit, integrates with edit tracking).
+
+
+
+
+
+  ⎿  PreToolUse:Bash says: Use Grep instead of `diff
+     python3
+     p='apps/axctl/src/ingest/derive-checkpoints.test.ts'
+     s=open(p).read()
+     old
+     new
+     //
+     {
+     {
+     assert
+     s
+     open(p,'w').write(s)
+     PY
+
+     grep` for text search (returns structured matches).
+
+⏺ UTC fix committed.
+
+  mbp/measurement-eligibility — UTC correction DONE
+
+  Head: 7d51249f4691e7200170a006f848be6611482f02 (fix(ingest): project opportunity timestamps
+  as explicit UTC).
+
+  Root cause confirmed from your evidence: CAST(ts AS VARCHAR) returns a zone-less 2026-09-05
+  17:32:41.541. DuckDB holds UTC, but new Date(...)/tsParam read that string as host-local, so
+  on this UTC+8 box every instant came back eight hours early. matched_at was written from
+  the shifted value, landing before the recorded installation — the round-2 install window
+  then excluded it, and a genuinely addressed opportunity reported no_opportunities.
+
+  Fix (all seven projections in the assigned file): a local utcTs(column) helper emitting
+  strftime(col, '%Y-%m-%dT%H:%M:%S.%gZ') — DuckDB's millisecond specifier, so the string is
+  the unambiguous ISO Z form at the precision Date keeps. Covers later_fixed_by, both invoked
+
+  lookups, the retro-skill tool_call, the hook tool_call, the hook_command_invocation fires,
+  and friction_event. tsParam and the shared seam are untouched.
+
+  Token bumped: OPPORTUNITY_VERSION → utc-matched-at-v4. Shifted rows cannot be repaired in
+  place, so a checkpoint reader treats them as needing derivation; eligible-install-v3 was
+  added to the superseded-token cases in the marker regression.
+
+  Regression + negative control:
+  - New production-DDL test derives a real guidance opportunity under process.env.TZ =
+    "Asia/Singapore" and asserts matched_at exactly equals the seeded instant.
+  - Negative control: with only the friction_event projection reverted, that test failed
+    Expected "2026-09-05T17:37:55.541Z" / Received "2026-09-05T09:37:55.541Z" — the same
+    eight-hour shift you reported. The file was then restored byte-identically (diff clean)
+    before the final run.
+
+
+  Verification, direct exit statuses:
+  - Affected suites (derive-opportunities.identity, derive-opportunities, derive-checkpoints,
+    table-writes.behavior) → /tmp/final-utc-1134.log, exit 0, 83 pass / 0 fail.
+  - No compiler check: the change is SQL text plus a string helper, no type changed.
+
+  REPORT.md has a "Round-4 correction" section with the evidence and the negative control.
+  Tree clean apart from BRIEF.md/REPORT.md; signal appended. Nothing pushed or merged — ready
+  for your full accept/lint/derive/checkpoint/verdict rerun.
+
+✻ Brewed for 5m 46s · done 1:39 AM
+
+❯ Root approves all seven UTC projections and the version bump. One test-only precision
+
+  correction remains: after setting TZ in the UTC regression, assert
+  correctionAt.getTimezoneOffset() === -480. This proves the regression really exercises
+  UTC+8 on CI. The exact matched_at comparison is correct. Add the assertion, run only that
+  regression with direct exit status, update REPORT.md, and commit. Do not repeat broad
+  checks or run the root cycle; root owns that. No production edits, push, or merge.
+
+  Searched for 1 pattern, ran 4 shell commands
+  ⎿  PreToolUse:Bash says: Use Grep instead of `python3
+     p='apps/axctl/src/ingest/derive-opportunities.identity.test.ts'
+
+     s=open(p).read()
+     old
+     let
+     try
+     stored
+     new
+     let
+
+     try
+     //
+     //
+     //
+
+     //
+     expect(correctionAt.getTimezoneOffset()).toBe(-480);
+     stored
+     assert
+     s
+     open(p,'w').write(s)
+     PY
+     grep` for text search (returns structured matches).
+
+⏺ Test-only precision correction committed.
+
+  mbp/measurement-eligibility — round 5 DONE
+
+  Head: 18eab7dcfb8d2ac6b8b26bfed57ef6f74f554ce4 (test(ingest): pin the UTC regression to a
+  real UTC+8 clock).
+
+  Change: one assertion, expect(correctionAt.getTimezoneOffset()).toBe(-480), placed
+  immediately after process.env.TZ = "Asia/Singapore" and inside the try (so the finally still
+  restores the previous zone). getTimezoneOffset() is evaluated at call time against the zone
+  just set, so a runner that ignores TZ now fails loudly instead of passing the
+  exact-matched_at comparison vacuously — on a UTC host the projection and the parse would
+  simply agree and the eight-hour shift would never get a chance to appear. The exact
+  matched_at comparison is unchanged.
+
+  Verification: bun test apps/axctl/src/ingest/derive-opportunities.identity.test.ts -t "keeps
+  its instant" → /tmp/final-tzoffset-1134.log, exit 0, 1 pass / 0 fail / 18 filtered. No
+  other suites, no compiler check, no cycle run.
+
+  Scope: only apps/axctl/src/ingest/derive-opportunities.identity.test.ts changed — no
+  production edits. Tree clean apart from BRIEF.md/REPORT.md; REPORT.md carries the round-5
+  row and rationale. Nothing pushed or merged; the accept/lint/derive/checkpoint/verdict cycle
+  is yours.
+
+✻ Brewed for 42s · done 1:40 AM
+
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ Rerun the full accept/lint/derive/checkpoint/verdict cycle now
+──────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Opus 5 | Ctx: 439.6k | ⎇ fix/1134-fix-improv...  |  5h 81% → 02:40 · 7d 42% · CONS…
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← 2 agents

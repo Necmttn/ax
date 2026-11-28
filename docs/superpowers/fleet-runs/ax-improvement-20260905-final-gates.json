@@ -1,0 +1,116 @@
+[
+  {
+    "name": "root-typecheck",
+    "exit_code": 0,
+    "seconds": 103.78,
+    "log": "/tmp/ax-improvement-final-root-typecheck.log"
+  },
+  {
+    "name": "studio-typecheck",
+    "exit_code": 0,
+    "seconds": 5.68,
+    "log": "/tmp/ax-improvement-final-studio-typecheck.log"
+  },
+  {
+    "name": "site-typecheck",
+    "exit_code": 0,
+    "seconds": 8.43,
+    "log": "/tmp/ax-improvement-final-site-typecheck.log"
+  },
+  {
+    "name": "e2e",
+    "exit_code": 0,
+    "seconds": 1.33,
+    "log": "/tmp/ax-improvement-final-e2e.log"
+  },
+  {
+    "name": "cli-reference",
+    "exit_code": 0,
+    "seconds": 0.45,
+    "log": "/tmp/ax-improvement-final-cli-reference.log"
+  },
+  {
+    "name": "site-cli-reference",
+    "exit_code": 0,
+    "seconds": 0.48,
+    "log": "/tmp/ax-improvement-final-site-cli-reference.log"
+  },
+  {
+    "name": "current-product-docs",
+    "exit_code": 0,
+    "seconds": 0.04,
+    "log": "/tmp/ax-improvement-final-current-product-docs.log"
+  },
+  {
+    "name": "active-command-copy",
+    "exit_code": 0,
+    "seconds": 0.03,
+    "log": "/tmp/ax-improvement-final-active-command-copy.log"
+  },
+  {
+    "name": "doc-catalog",
+    "exit_code": 0,
+    "seconds": 0.07,
+    "log": "/tmp/ax-improvement-final-doc-catalog.log"
+  },
+  {
+    "name": "no-node-fs",
+    "exit_code": 0,
+    "seconds": 0.14,
+    "log": "/tmp/ax-improvement-final-no-node-fs.log"
+  },
+  {
+    "name": "record-select",
+    "exit_code": 0,
+    "seconds": 0.09,
+    "log": "/tmp/ax-improvement-final-record-select.log"
+  },
+  {
+    "name": "table-coverage",
+    "exit_code": 0,
+    "seconds": 0.11,
+    "log": "/tmp/ax-improvement-final-table-coverage.log"
+  },
+  {
+    "name": "timestamp-cast",
+    "exit_code": 0,
+    "seconds": 0.21,
+    "log": "/tmp/ax-improvement-final-timestamp-cast.log"
+  },
+  {
+    "name": "raw-numeric-cast",
+    "exit_code": 0,
+    "seconds": 0.09,
+    "log": "/tmp/ax-improvement-final-raw-numeric-cast.log"
+  },
+  {
+    "name": "build",
+    "exit_code": 1,
+    "seconds": 107.88,
+    "log": "/tmp/ax-improvement-final-build.log",
+    "note": "Root interrupts its redundant native database compilation, then uses the existing tested repository artifact through DUCKDB_DIST_DIR."
+  },
+  {
+    "name": "reused-duckdb-air-gap-smoke",
+    "exit_code": 0,
+    "log": "/tmp/ax-improvement-reused-duckdb-smoke.log"
+  },
+  {
+    "name": "build-with-provisioned-duckdb",
+    "exit_code": 0,
+    "log": "/tmp/ax-improvement-final-build-reused.log"
+  },
+  {
+    "name": "compiled-version-and-help",
+    "exit_code": 0,
+    "log": "/tmp/ax-improvement-final-compiled-version.log",
+    "help_log": "/tmp/ax-improvement-final-compiled-help.log"
+  },
+  {
+    "name": "compiled-hooks",
+    "exit_code": 0,
+    "pass": 4,
+    "skip": 0,
+    "log": "/tmp/ax-improvement-final-compiled-hooks.log"
+  }
+]

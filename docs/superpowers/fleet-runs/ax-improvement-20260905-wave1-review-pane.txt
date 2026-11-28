@@ -1,0 +1,108 @@
+
+ ▐▛███▛█   Claude Code v2.1.261
+▝▜██████▀  Opus 5 with high effort · Claude Max
+  ▝▝ ▝▝    ~/Projects/ax/.claude/worktrees/1131-fix
+
+⚠ 1 MCP server needs authentication · run /mcp
+
+❯ Review only. Do not edit source, commit, push, merge, or spawn subagents. Review three
+  Codex fixes against base 455dff0a, each in its own worktree: #1128
+  /Users/necmttn/Projects/ax/.claude/worktrees/1128-fix at 5c268225; #1130
+  /Users/necmttn/Projects/ax/.claude/worktrees/1130-fix at 65709f10; #1131
+  /Users/necmttn/Projects/ax/.claude/worktrees/1131-fix at 243e4d15. Read each BRIEF.md and
+  REPORT.md when present. Assess requirements, real runtime boundaries, test isolation, error
+  handling, compatibility, reuse, and unnecessary complexity. Focus #1131 on strict reads at
+
+  CLI and MCP boundaries; no new response framework is requested. Report separate concrete
+  findings per issue, with severity and file lines. State whether each has required
+  corrections. Write the review to /tmp/ax-improvement-wave1-review.md. Use short plain
+  technical English. No Fleetboard requests or phone alerts.
+
+⏺ I'll review the three worktrees. Let me start by gathering the diffs and briefs.
+
+  Ran 23 shell commands
+
+⏺ Now #1131, the main focus.
+
+  Searched for 9 patterns, read 3 files, ran 25 shell commands
+  ⎿  PreToolUse:Bash says: Use Read instead of `cat` for single-file reads (supports
+     offset/limit, integrates with edit tracking).
+
+
+⏺ Review written to /tmp/ax-improvement-wave1-review.md.
+
+  Summary
+
+  ┌───────┬──────────────────────┬─────────────────┐
+  │ Issue │ Required corrections │      Notes      │
+  ├───────┼──────────────────────┼─────────────────┤
+  │ #1128 │ 1                    │ 2               │
+  ├───────┼──────────────────────┼─────────────────┤
+  │ #1130 │ none                 │ 2               │
+  ├───────┼──────────────────────┼─────────────────┤
+  │ #1131 │ none                 │ 6 + process gap │
+
+  └───────┴──────────────────────┴─────────────────┘
+
+  All three fixes address real defects, stay inside their briefs, and reuse existing seams. No
+  new abstraction was added anywhere.
+
+  #1128 — checkpoint session count — needs one correction
+
+  The fix is correct. session.started_at exists (schema.duckdb.sql:212); created_at does not,
+  so ax improve checkpoint could only throw. The old test hid this with a private two-column
+
+  schema; the new test imports the real DDL.
+
+  Required (HIGH): derive-checkpoints.test.ts:104 is one dtest with the default 30 s budget,
+  but it publishes the production DDL 11 times. I ran it 4 times on an idle machine: 2 timed
+  out at 30000 ms, 2 passed (27.9 s, 16.6 s). It will flake in CI. Fix: pass an explicit
+  timeout, and split the loop at line 187 into test.each.
+
+
+  Follow-up (MEDIUM, out of scope): derive-checkpoints.ts:140 counts subagent sessions too, so
+  +3s/+10s/+30s trip much earlier than "3 of my sessions". First release where the query runs
+  at all.
+
+
+  #1130 — skill metadata — mergeable
+
+
+  Uses yaml.stringify (the same library the real parser uses) and rejects an empty kebab name
+  before any filesystem call. That closes the real damage: with an empty name skillScaffoldDir
+  returned baseDir, so force: true overwrote baseDir/SKILL.md.
+
+  I verified PlatformError.badArgument carries _tag: "PlatformError" in this worktree's
+  effect@4.0.0-beta.78, so the existing catchTag at actions.ts:91 catches it. I also verified
+  long descriptions fold with a 2-space continuation indent, so a folded line can never start
+  --- at column 0 and FRONTMATTER_RE cannot terminate early. 129 pass.
+
+  #1131 — strict reads at CLI and MCP — mergeable
+
+  routability.ts:734-737 moves the four decision inputs to cacheRowsOrFail, which is the
+  pre-existing strict core of the read seam (query.ts:60), documented there for exactly this
+  caller. No new response framework, as required. The learned-model read stays defensive
+  (:683), and empty successful data still returns zero.
+
+  The injection is genuine — each renamed column maps 1:1 to one SQL constant, so all four
+  inputs are independently proven required. CLI and MCP reuse their existing contracts
+  (wrapToolError); neither boundary grew code. Isolation is sound (AX_SIDECAR_PATH verified
+  real at sidecar.ts:164). 5 pass, 72 s.
+
+  Notes worth acting on: the studio route (insights.ts:103) now returns 500 where it returned
+  zeros — a third transport the brief did not name; and the suite spends most of its 72 s
+  building FTS indexes routability never reads.
+
+  Process gap: 1131-fix has no REPORT.md and no mbp/decision-reads line in the signal file
+  (1128 and 1130 both signalled). The work itself is committed and complete.
+
+  Gates I ran on all three: bunx tsc --noEmit -p tsconfig.json → 0 errors; check:no-node-fs,
+  check:timestamp-cast, check:raw-numeric-cast → OK.
+
+✻ Cooked for 14m 7s · done 12:06 AM
+
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ fix the 1128 test timeout
+──────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Opus 5 | Ctx: 163.1k | ⎇ fix/1131-fix-cost-p...  |  5h 49% → 02:39 · 7d 36% · CONS…
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · PR #1137 · ← 2 agents

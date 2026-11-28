@@ -1,0 +1,207 @@
+
+  Searched for 7 patterns, read 3 files, ran 30 shell commands
+
+⏺ mbp/artifact-identity — DONE
+
+
+
+  Commit: 4cf3a5ea on fix/1133-fix-improve-measure-reconciled-artifact (worktree only; not
+  pushed).
+
+
+
+  What changed
+
+  derive-opportunities now measures the artifact ax observed installed.
+
+  - Guidance reads experiment.artifact_path (what improve lint recorded), windowed from
+    scaffolded_at. A bare CLAUDE.md is never expanded to ~/.claude/CLAUDE.md. The mtime check
+    is unchanged and documented as file activity, not improved behaviour.
+  - Hooks keep artifact_path as the configuration file; the .sh-basename rule is gone.
+    Identity is the complete ax:<dedupe_sig> marker through parseHookCommandMarkers — full-id
+    equality, never a SQL substring, so prefix collisions and shell filenames do not match.
+    The configured event name must match, the session must match, exact tool_call /
+    tool_call_id correlation is preferred, and the ±1h window remains only as the same-session
+
+    fallback. progress_only, no_op, unknown and allowed get no credit; REAL_HOOK_EFFECTS is
+    now one exported vocabulary shared with derive-run-evidence.
+  - Unavailable evidence: no recorded path or install time produces no rows and a new
+    artifactUnavailable count in the stage summary, instead of reading as "not addressed".
+  - Stale rows: every scanned experiment's opportunity rows are deleted and re-inserted on the
+    same write. Unrelated experiments and all sidecar judgments are untouched.
+
+  Tests
+
+  New derive-opportunities.identity.test.ts (11 cases) — production DuckDB DDL, temporary
+
+  SQLite sidecar, real improve accept + improve lint, and every hook fire arriving through the
+  real transcript parser (blocked tool-result line, hook_success attachment, hook_progress
+  line). Plus 10 new pure-matcher cases. The suite is discriminating: the old detector fails 5
+  of them.
+
+  - bun test apps/axctl — 4547 pass, 6 skip, 0 fail (511 files, 307s)
+  - bunx tsc --noEmit -p tsconfig.json and -p apps/axctl/tsconfig.json — clean
+  - check:no-node-fs, check:record-select, check:timestamp-cast, check:raw-numeric-cast,
+    check:no-applayer-provide, check:table-coverage — all OK
+
+
+  Concerns
+
+  - The hook opportunity window is still experiment.created_at; only the invocation read moved
+    to scaffolded_at. Moving the opportunity interval is F03's shared-eligibility work
+    (#1134), so it was left out as briefed.
+  - artifactUnavailable surfaces only in the stage stats/summary — the user-facing "run lint"
+
+    reason belongs to F03's checkpoint surfaces. No checkpoint code touched.
+  - One adjacent improvement noted and not taken: ActiveExperimentRow.guidance_payload is now
+
+    unread by the derive path.
+
+  Full detail: /Users/necmttn/Projects/ax/.claude/worktrees/1133-fix/REPORT.md.
+
+  Signal: Fleetboard authentication was unavailable, so I made no fleetctl call and sent no
+
+  phone alert. The lifecycle line went to /tmp/fleet-ax-improvement-20260905.signals.
+
+✻ Brewed for 28m 13s · done 12:22 AM
+
+
+❯ Root requires corrections before approving #1133. Read ALL of
+  /tmp/ax-1133-review-feedback.md now. It contains the complete queued review: small shared
+  hook-effects module; scaffolded_at on both sides; unavailable guidance cleanup; atomic
+  scoped MERGE with verified prototype; cache version guard; and named-hook/unknown-call
+
+  correlation. Reuse /tmp/ax-opportunity-merge.ts and /tmp/ax-opportunity-merge.md. Read
+  /tmp/ax-1134-cache-version.md for the approved marker contract. Implement these scoped
+  corrections and focused regressions. Do not start another full axctl suite; root owns that
+  gate. Preserve actual command exit status. Re-read the feedback file before final focused
+  checks in case root adds a related finding. Update REPORT.md and commit corrections. Do not
+
+  start F03, push, or merge.
+
+⏺ I'll read the review feedback and the referenced artifacts.
+
+
+  Searched for 3 patterns, read 6 files, ran 4 shell commands
+  ⎿  PreToolUse:Bash says: Use Read instead of `cat` for single-file reads (supports
+     offset/limit, integrates with edit tracking).
+
+
+⏺ Now the loop restructure and sentinel handling:
+
+  Ran 1 shell command
+
+
+
+⏺ Now corrections 1 (hook calls window) and 2 (guidance stat failure):
+
+
+
+
+
+
+
+
+
+⏺ Corrections committed: dc46407b (on top of 4cf3a5ea). Not pushed; F03 not started.
+
+  All seven findings in the feedback file are applied — including the artifact-type finding
+  root added while I was working:
+
+
+
+  1. Shared hook-effects module — packages/lib/src/shared/hook-effects.ts (dependency-free).
+     derive-run-evidence.ts no longer imports transcripts.ts; the parser keeps a checked
+
+     type-only link (_RealHookEffectsAreHookEffects stops compiling if the shared list
+     drifts).
+  2. scaffolded_at on both sides — the failing-tool_call query is windowed on the install, so
+     a pre-install failure is not an opportunity.
+  3. Guidance stat failure — clears that experiment's rows and reports artifactUnavailable
+     instead of publishing was_addressed = false off a failed syscall.
+  4. Atomic replacement — one MERGE per experiment, reusing root's verified SQL verbatim.
+     in_id binds from the experiment id alone, the delete arm is scoped to it, an empty array
+     clears it, duplicate row ids are rejected before execution. No transaction, no service
+     change.
+  5. Cache version guard — sentinel dropped first, re-stamped only after a complete pass; {
+     table: "ingest_file_state", mode: "bookkeep" } declared; constants in
+     opportunity-cache-version.ts so #1134 needn't import the stage.
+  6. Named-fire correlation — tool_call_id present now requires call.call_id !== null &&
+     equal; row-reference precedence preserved and pinned.
+
+  7. Artifact type — safeFileMtimeMs requires info.type === "File"; directory mtime is
+     filesystem noise, not artifact activity.
+
+  Regressions include a failed replacement preserving previous rows byte-for-byte, a failed
+  pass revoking an earned sentinel (rows intact), and a directory-shaped guidance path
+  clearing stale rows. table-writes.behavior.test.ts gained an opportunities case verifying
+  the sentinel's version.
+
+  Checks (actual exit codes, no full suite):
+
+  ┌───────────────────────────────────────────────────────────────────────────────┬───────┐
+  │                                    Command                                    │ Exit  │
+
+  │ bunx tsc --noEmit -p apps/axctl/tsconfig.json                                 │ 0     │
+  ├───────────────────────────────────────────────────────────────────────────────┼───────┤
+  │ identity + unit opportunity suites (51 pass)                                  │ 0     │
+  ├───────────────────────────────────────────────────────────────────────────────┼───────┤
+  │ stage/table-writes.test.ts + table-writes.behavior.test.ts (14 pass)          │ 0     │
+  ├───────────────────────────────────────────────────────────────────────────────┼───────┤
+  │ run-evidence, parity, transcripts, checkpoints, hook-block-text, markers,     │ 0     │
+  │ lint (110 pass)                                                               │       │
+
+  ├───────────────────────────────────────────────────────────────────────────────┼───────┤
+  │ check:no-node-fs, check:record-select, check:timestamp-cast,                  │ 0     │
+  │ check:raw-numeric-cast, check:table-coverage                                  │ each  │
+  └───────────────────────────────────────────────────────────────────────────────┴───────┘
+
+  Two notes for your gate: atomicity is per experiment — a loop over several is not one atomic
+  batch, which is what the prototype establishes and all I claim. And the sentinel proves
+
+  algorithm compatibility only, not freshness or artifact effectiveness.
+
+  REPORT.md carries the full correction detail; the fallback signal file has the line.
+
+
+✻ Cooked for 18m 3s · done 12:40 AM
+
+
+❯ Root approves the runtime correction at dc46407b. Two small final corrections remain in
+  /tmp/ax-1133-review-feedback.md: replace the ineffective HookEffect assertion with the
+  shared RealHookEffect union, and remove the stale created_at concern from REPORT.md. Read
+  the final paragraphs. Make only those corrections. Run the affected compiler check once for
+  the type edit, capture its real exit code, and commit. Do not repeat behavioral suites,
+  push, or merge. Root owns the next dependent branch.
+
+  Searched for 1 pattern, read 1 file, ran 7 shell commands
+
+⏺ Both final corrections are done and committed as 3132e3f2.
+
+  Type correction. You were right that the alias asserted nothing — a conditional type
+  resolving to never is still a valid alias, so a drifting shared list would have compiled
+  clean. HookEffect is now built from the shared union:
+
+  export type HookEffect = RealHookEffect | "allowed" | "no_op" | "unknown";
+
+  The assertion alias and its comment are gone, the type-only import stays, and the two can no
+  longer drift because they are the same type.
+
+  Report consistency. Removed the obsolete concern claiming hook opportunity calls still use
+  experiment.created_at; the corrected code uses scaffolded_at on both sides, which the
+  corrections section already records. A grep confirms no other created_at claim remains in
+  REPORT.md.
+
+  Check (real exit code): bunx tsc --noEmit -p apps/axctl/tsconfig.json → exit 0, no errors.
+  No behavioral suites re-run, nothing pushed or merged.
+
+  REPORT.md stays uncommitted at the worktree root per the standing scratch rule — only the
+  source edit is in the commit.
+
+✻ Worked for 2m 44s · done 12:43 AM
+
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ signal the fleet board fallback file with the final commit
+──────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Opus 5 | Ctx: 316.5k | ⎇ fix/1133-fix-improv...  |  5h 61% → 02:40 · 7d 39% · CONS…
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← 2 agents
