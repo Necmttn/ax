@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community intelligence loop — logic prototype</title>
+  <style>
+    :root { --ink:#19201d; --muted:#64706a; --paper:#f4f3ee; --panel:#fffefa; --line:#d7d9d2; --accent:#176b52; --soft:#dcece5; --warn:#9a4b25; --warn-soft:#fae9df; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 ui-sans-serif,system-ui,sans-serif; }
+    main { width:min(1120px,calc(100% - 32px)); margin:40px auto 72px; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { max-width:780px; font-size:clamp(34px,5vw,58px); line-height:1.02; letter-spacing:-.04em; }
+    h2 { font-size:20px; }
+    h3 { font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+    .lede { max-width:780px; color:var(--muted); font-size:18px; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 28px; }
+    .pill,.stage { border-radius:999px; padding:5px 10px; font-size:13px; }
+    .pill { border:1px solid var(--line); background:var(--panel); }
+    .stage { background:var(--soft); color:var(--accent); font-weight:750; }
+    .grid { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; }
+    .panel { border:1px solid var(--line); border-radius:14px; background:var(--panel); padding:20px; box-shadow:0 8px 30px rgba(25,32,29,.05); }
+    .fields,.actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .fields { margin:18px 0; }
+    .field { border-top:1px solid var(--line); padding-top:9px; }
+    .field span { display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+    .field strong { display:block; margin-top:3px; overflow-wrap:anywhere; }
+    .notice { min-height:54px; border-radius:10px; background:var(--soft); color:var(--accent); padding:12px; }
+    .notice.blocked { background:var(--warn-soft); color:var(--warn); }
+    button { border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); padding:10px 12px; font:inherit; font-weight:650; cursor:pointer; text-align:left; }
+    button:hover { border-color:var(--accent); }
+    button:disabled { cursor:not-allowed; opacity:.45; }
+    button.primary { background:var(--accent); border-color:var(--accent); color:white; }
+    button.danger { color:var(--warn); }
+    pre { min-height:240px; margin:0; overflow:auto; border-radius:10px; background:#18201d; color:#dcece5; padding:14px; white-space:pre-wrap; font-size:12px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .tabs button[aria-selected="true"] { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+    .step { display:flex; align-items:center; gap:10px; margin-top:9px; }
+    .step b { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--paper); font-size:12px; }
+    .step.done { opacity:.45; }
+    .foot { margin-top:16px; color:var(--muted); font-size:13px; }
+    @media (max-width:780px) { .grid,.fields,.actions { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p><strong>PROTOTYPE — throwaway logic demo</strong></p>
+    <h1>Can shared agent knowledge produce one safe local action?</h1>
+    <p class="lede">This demo reviews one shared pattern, applies one action, runs one trial, and prepares one content-stripped receipt.</p>
+    <div class="meta">
+      <span class="pill">Owner: active ax goal agent</span>
+      <span class="pill">Run: open this file</span>
+      <span class="pill">State: browser memory only</span>
+      <span class="pill">Exit: keep the contract and remove this page after production validation</span>
+    </div>
+  </header>
+
+  <section class="grid">
+    <article class="panel">
+      <h2>Current decision</h2>
+      <p>Stage: <span class="stage" id="stage"></span></p>
+      <div class="fields" id="fields"></div>
+      <div class="notice" id="notice" role="status"></div>
+      <h3 style="margin-top:20px">Free play</h3>
+      <div class="actions">
+        <button data-action="REVIEW_LOCAL">Review local evidence</button>
+        <button data-action="RECOMMEND">Recommend a trial</button>
+        <button data-action="APPLY">Apply approved guidance</button>
+        <button data-action="START_TRIAL" class="primary">Start bound trial</button>
+        <button data-action="RECORD_IMPROVED">Record improved result</button>
+        <button data-action="RECORD_REGRESSED" class="danger">Record regressed result</button>
+        <button data-action="APPROVE_SHARE">Approve content-stripped receipt</button>
+        <button data-action="RESET">Reset prototype</button>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Content-stripped receipt</h2>
+      <pre id="receipt">No measured receipt yet.</pre>
+      <p class="foot">The receipt excludes content. Exact metrics and context can still identify a user in a small group.</p>
+    </article>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>Guided walkthroughs</h2>
+    <div class="tabs" id="tabs"></div>
+    <p id="scenario-description"></p>
+    <div id="steps"></div>
+  </section>
+</main>
+
+<script>
+  // Portable state module. It has no page or browser dependency.
+  const CommunityLoop = (() => {
+    const initialState = () => ({
+      stage: "shared_pattern",
+      patternRef: "workflow/small-review-loops",
+      patternHash: "sha256:illustrative-4d2b",
+      localEvidence: { sessions: 8, repairEpisodes: 3, reviewed: false },
+      communityEvidence: { users: 14, trials: 38, improved: 29, illustrative: true },
+      action: null,
+      trial: null,
+      result: null,
+      shareApproved: false,
+      receipt: null,
+      message: "Review local evidence before you recommend an action.",
+      blocked: false
+    });
+
+    const deny = (state, message) => ({ ...state, message, blocked: true });
+    const receiptFor = state => ({
+      schema: "ax.community-receipt.v0",
+      pattern_ref: state.patternRef,
+      pattern_hash: state.patternHash,
+      intervention: { form: "guidance", hash: state.action.artifactHash },
+      context: { task_class: "implementation", harness: "codex", model_family: "gpt-5" },
+      trial: state.trial,
+      proof_checkpoint: { kind: "adhoc", bound_experiment: state.trial.experimentRef, bound_intervention_hash: state.action.artifactHash },
+      result: state.result,
+      privacy: "content_stripped_not_anonymous",
+      privacy_limit: "rare context and exact metrics require suppression rules",
+      sample_data: true
+    });
+
+    function reduce(state, action) {
+      switch (action.type) {
+        case "RESET": return initialState();
+        case "REVIEW_LOCAL":
+          if (state.stage !== "shared_pattern") return deny(state, "Local evidence is already reviewed.");
+          return { ...state, stage:"locally_relevant", localEvidence:{ ...state.localEvidence, reviewed:true }, message:"The local repair pattern matches the shared pattern.", blocked:false };
+        case "RECOMMEND":
+          if (state.stage !== "locally_relevant") return deny(state, "Review local evidence before recommendation.");
+          return { ...state, stage:"recommended", action:{ form:"guidance", text:"Review the diff after each small change." }, message:"The recommendation is ready for user approval.", blocked:false };
+        case "APPLY":
+          if (state.stage !== "recommended") return deny(state, "A reviewed recommendation must exist before application.");
+          return { ...state, stage:"applied", action:{ ...state.action, artifactHash:"sha256:illustrative-91ac" }, message:"The approved guidance now has a fixed content hash.", blocked:false };
+        case "START_TRIAL":
+          if (state.stage !== "applied") return deny(state, "Apply the approved action before a trial.");
+          return { ...state, stage:"trial_running", trial:{ experimentRef:"experiment:illustrative-01", patternHash:state.patternHash, interventionHash:state.action.artifactHash, matched_sessions:10, metric:"repair_episodes_per_session" }, message:"The trial is bound to the pattern, experiment, and applied content hash.", blocked:false };
+        case "RECORD_IMPROVED":
+        case "RECORD_REGRESSED": {
+          if (state.stage !== "trial_running") return deny(state, "Start a trial before you record a result.");
+          const result = action.type === "RECORD_IMPROVED"
+            ? { outcome:"improved", suggested_verdict:"adopted", before:0.38, after:0.14, delta:-0.24 }
+            : { outcome:"regressed", suggested_verdict:"regressed", before:0.38, after:0.52, delta:0.14 };
+          const next = { ...state, stage:"measured", result, message:`The trial ${result.outcome}. Review the receipt before sharing.`, blocked:false };
+          return { ...next, receipt:receiptFor(next) };
+        }
+        case "APPROVE_SHARE":
+          if (state.stage !== "measured") return deny(state, "A measured result is required before sharing.");
+          if (!state.receipt?.proof_checkpoint) return deny(state, "A bound proof checkpoint is required before sharing.");
+          return { ...state, stage:"receipt_approved", shareApproved:true, message:"The content-stripped receipt is approved. Privacy thresholds remain required before upload.", blocked:false };
+        default: return deny(state, "Unknown action.");
+      }
+    }
+    return { initialState, reduce };
+  })();
+
+  const scenarios = {
+    improved: { label:"Improved", description:"The trial reduces repair work. The user approves a content-stripped receipt.", actions:["REVIEW_LOCAL","RECOMMEND","APPLY","START_TRIAL","RECORD_IMPROVED","APPROVE_SHARE"] },
+    regressed: { label:"Regressed", description:"The trial increases repair work. The negative result remains useful community evidence.", actions:["REVIEW_LOCAL","RECOMMEND","APPLY","START_TRIAL","RECORD_REGRESSED","APPROVE_SHARE"] },
+    blocked: { label:"Blocked share", description:"An early share attempt is blocked because no measured result exists.", actions:["APPROVE_SHARE"] }
+  };
+  const labels = {
+    REVIEW_LOCAL:"Review local evidence", RECOMMEND:"Recommend a trial", APPLY:"Apply approved guidance", START_TRIAL:"Start bound trial",
+    RECORD_IMPROVED:"Record improved result", RECORD_REGRESSED:"Record regressed result", APPROVE_SHARE:"Approve content-stripped receipt"
+  };
+  let state = CommunityLoop.initialState();
+  let activeScenario = "improved";
+  let scenarioStep = 0;
+
+  function dispatch(type, guided = false) {
+    const next = CommunityLoop.reduce(state, { type });
+    if (guided && !next.blocked) scenarioStep += 1;
+    state = next;
+    render();
+  }
+
+  function selectScenario(key) {
+    activeScenario = key;
+    scenarioStep = 0;
+    state = CommunityLoop.initialState();
+    render();
+  }
+
+  function renderScenario() {
+    document.querySelector("#tabs").innerHTML = Object.entries(scenarios).map(([key, item]) =>
+      `<button data-scenario="${key}" aria-selected="${key === activeScenario}">${item.label}</button>`
+    ).join("");
+    const scenario = scenarios[activeScenario];
+    document.querySelector("#scenario-description").textContent = scenario.description;
+    document.querySelector("#steps").innerHTML = scenario.actions.map((action, index) =>
+      `<div class="step${index < scenarioStep ? " done" : ""}"><b>${index + 1}</b><button data-guided="${action}" ${index === scenarioStep ? "" : "disabled"}>${labels[action]}</button></div>`
+    ).join("");
+    document.querySelectorAll("[data-scenario]").forEach(button => button.addEventListener("click", () => selectScenario(button.dataset.scenario)));
+    document.querySelectorAll("[data-guided]").forEach(button => button.addEventListener("click", () => dispatch(button.dataset.guided, true)));
+  }
+
+  function render() {
+    document.querySelector("#stage").textContent = state.stage.replaceAll("_", " ");
+    const rows = [
+      ["Shared pattern",state.patternRef],
+      ["Local evidence",`${state.localEvidence.sessions} sessions · ${state.localEvidence.repairEpisodes} repair episodes`],
+      ["Community evidence",`${state.communityEvidence.users} users · ${state.communityEvidence.trials} trials · illustrative`],
+      ["Action",state.action?.text ?? "Not created"],
+      ["Trial",state.trial ? `${state.trial.matched_sessions} matched sessions` : "Not started"],
+      ["Result",state.result?.outcome ?? "Not measured"],
+      ["Share approval",state.shareApproved ? "Approved" : "Required"],
+      ["Shared data","Content-stripped; privacy thresholds pending"]
+    ];
+    document.querySelector("#fields").innerHTML = rows.map(([key,value]) => `<div class="field"><span>${key}</span><strong>${value}</strong></div>`).join("");
+    const notice = document.querySelector("#notice");
+    notice.textContent = state.message;
+    notice.className = `notice${state.blocked ? " blocked" : ""}`;
+    document.querySelector("#receipt").textContent = state.receipt ? JSON.stringify(state.receipt,null,2) : "No measured receipt yet.";
+    renderScenario();
+  }
+
+  document.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => {
+    if (button.dataset.action === "RESET") scenarioStep = 0;
+    dispatch(button.dataset.action);
+  }));
+  render();
+</script>
+</body>
+</html>
