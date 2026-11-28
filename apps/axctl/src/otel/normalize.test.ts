@@ -85,6 +85,47 @@ describe("normalizeLogs", () => {
         expect(sse!.session_id).toBe("019ecba3-1618-7c63-8e2e-e2eaf13075f3");
     });
 
+    test("keeps Codex tool decision/result events for approval analytics", () => {
+        const rows = normalizeLogs({
+            resourceLogs: [{
+                resource: { attributes: [{ key: "service.name", value: { stringValue: "codex_cli_rs" } }] },
+                scopeLogs: [{
+                    logRecords: [
+                        {
+                            observedTimeUnixNano: "1781532925235852000",
+                            attributes: [
+                                { key: "event.name", value: { stringValue: "codex.tool_decision" } },
+                                { key: "conversation.id", value: { stringValue: "codex-tools" } },
+                                { key: "tool_name", value: { stringValue: "Bash" } },
+                                { key: "decision", value: { stringValue: "approved" } },
+                                { key: "decision_source", value: { stringValue: "config" } },
+                            ],
+                        },
+                        {
+                            observedTimeUnixNano: "1781532926235852000",
+                            attributes: [
+                                { key: "event.name", value: { stringValue: "codex.tool_result" } },
+                                { key: "conversation.id", value: { stringValue: "codex-tools" } },
+                                { key: "tool_name", value: { stringValue: "Bash" } },
+                                { key: "duration_ms", value: { intValue: "42" } },
+                                { key: "success", value: { boolValue: true } },
+                            ],
+                        },
+                    ],
+                }],
+            }],
+        } as never);
+
+        expect(rows.map((r) => r.event_name)).toEqual(["codex.tool_decision", "codex.tool_result"]);
+        expect(rows.every((r) => r.session_id === "codex-tools")).toBe(true);
+        expect(JSON.parse(rows[0]!.attrs!)).toMatchObject({
+            tool_name: "Bash",
+            decision: "approved",
+            decision_source: "config",
+        });
+        expect(rows[1]!.duration_ms).toBe(42);
+    });
+
     test("non-allowlisted-only payload → 0 rows", () => {
         const noise = { resourceLogs: [{ resource: { attributes: [{ key: "service.name", value: { stringValue: "codex_exec" } }] },
             scopeLogs: [{ logRecords: [{ attributes: [{ key: "event.name", value: { stringValue: "codex.websocket_event" } }] }] }] }] };
