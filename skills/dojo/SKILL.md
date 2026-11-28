@@ -1,6 +1,6 @@
 ---
 name: dojo
-description: Surplus-quota training loop over the ax graph - the agent burns the remaining 5h/7d plan-quota window on self-improvement: locking pending verdicts, filling briefs, backtesting routing classes, minting proposals, running worktree experiments, and drafting upstream issue reports. Triggers when the user says "/dojo", "enter the dojo", "dojo time", "train overnight", "burn my surplus quota", "dream mode" (legacy name), or invokes /loop /dojo. Requires ax (axctl) on PATH and the local SurrealDB running. Do NOT auto-trigger on unrelated work or when the user merely mentions quotas.
+description: Use when the user says "/dojo", "enter the dojo", "dojo time", "train overnight", "burn my surplus quota", "dream mode", asks to run dojo as a goal, or invokes /loop /dojo. Requires ax (axctl) on PATH and local SurrealDB running. Do NOT auto-trigger on unrelated work or mere quota mentions.
 ---
 
 # ax:dojo - overnight training loop
@@ -11,11 +11,18 @@ docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
 
 ## Entry
 
-1. Run `ax dojo agenda --json`. If it fails with a connection error, tell the user
-   to run `ax doctor` and STOP.
-2. If `budget.has_surplus` is false: report the envelope and STOP unless the
+0. Record `loop_start` as an ISO timestamp and create a scratch notes file before
+   the first lap. Append every action, skip, verification result, and blocker.
+1. Set `agenda_cmd` for the whole run: default `ax dojo agenda --json`; if the
+   user explicitly requested `--force`, use `ax dojo agenda --force --json`.
+   Never fall back to the non-forced command during a forced run.
+2. Run `$agenda_cmd`. If it fails with a connection error, tell the user to run
+   `ax doctor` and STOP. If it produces no output after about 30s, interrupt it,
+   run `ax doctor`, report the slow agenda probe, and STOP. Never leave a hanging
+   agenda command running.
+3. If `budget.has_surplus` is false: report the envelope and STOP unless the
    user re-invokes with `--force` (then pass `--force` on every lap).
-3. On Claude Code: enter loop mode now - invoke the `/loop` skill with
+4. On Claude Code: enter loop mode now - invoke the `/loop` skill with
    `/dojo` as the recurring prompt (dynamic mode, self-paced). Each wakeup
    re-runs this skill from the top; that is expected and correct.
    On Codex (no /loop): run as ONE long turn - do not end the turn until a
@@ -23,7 +30,8 @@ docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
 
 ## The lap
 
-1. `ax dojo agenda --json` -> agenda.
+1. Run `$agenda_cmd` -> agenda. Apply the same 30s timeout / `ax doctor` handling
+   as Entry.
 2. STOP conditions (write the report, then stop):
    - `budget.has_surplus` is false
    - now >= `budget.deadline`
@@ -31,8 +39,11 @@ docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
 3. Otherwise: take `items[0]`, follow its playbook below, then go to 1.
    Completed work self-clears: the item vanishes from the next agenda
    because the underlying system recorded it (verdict locked, brief
-   consumed, proposal created). If the same item survives 2 laps untouched,
-   skip it and note why in the report.
+   consumed, proposal created). Before repeating an item, check the scratch notes
+   and latest `~/.ax/dojo/reports/*.md`. If the same item was already completed,
+   rejected, or blocked but still appears, treat it as a stale survivor: skip it,
+   record the needed manual cleanup or upstream bug, and do not run it again. If
+   the same item survives 2 laps untouched, skip it and note why in the report.
 
 ## Playbooks by kind
 
@@ -42,16 +53,26 @@ docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
   never fired" before locking no_longer_needed.
 - **brief_unfilled** - open the `.ax/tasks/*.md` brief, do what it says in
   the target files, then run the reconciler it names (`ax skills lint` /
-  `ax improve lint`).
+  `ax improve lint`). If the work verifies but the reconciler cannot consume the
+  brief (for example, no matching proposal/marker row exists), do NOT loop on the
+  brief. Record the evidence and the manual cleanup needed, then skip it on later
+  laps.
 - **routing_backtest** - judgment-flagged routing classes: backtest the
   pattern against dispatch history (`ax dispatches --candidates`), check
   false-positive risk, then `ax routing tune --apply=<ids> --days=<window>`
-  or reject with a written rationale in the report.
+  or reject with a written rationale in the report. Cost is not enough. Default
+  to rejecting broad review/plan/design/correctness classes unless examples show
+  the pattern is purely mechanical and outcome risk is low.
 - **proposal_mint** - `ax improve recommend`; accept the grounded ones
   (`ax improve accept <id>`) so briefs exist for the next lap.
 - **experiment** - heavy item. Work ONLY in a fresh worktree
   (`git worktree add .claude/worktrees/dojo-<slug> -b dojo/<slug>`).
   Reproduce the churn pattern, attempt the fix/hook/skill, capture evidence.
+  Bootstrap fresh worktrees as needed (for this repo, `bun install --frozen-lockfile
+  --ignore-scripts` is acceptable when dependencies are absent). If the agenda
+  title contains raw `<goal_context>`, temp paths, image tags, or unrelated user
+  prompt text, do not run it as-is. Stage an upstream draft or package a bounded
+  goal file describing the title-sanitization / experiment-scope problem instead.
   If it will not finish inside this budget: package it as a goal file
   (objective + checkpoint index + gates) under docs/superpowers/goals/ so
   the NEXT dojo session resumes it. Output = an improve proposal; merging
