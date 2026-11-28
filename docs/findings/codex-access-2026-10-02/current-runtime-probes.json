@@ -1,0 +1,46 @@
+{
+  "time_utc": "2026-10-02T15:38:32.432210+00:00",
+  "origin": "session-command-tool",
+  "session": "01a0fcf6-c4c8-7ce3-af5a-f839b59a21e3",
+  "checkout": "/Users/necmttn/Projects/ax",
+  "command_cwd": "/Users/necmttn/Projects/ax/.claude/worktrees/codex-access-evidence-20261002",
+  "runtime_thread_id": "01a0fcf6-c4c8-7ce3-af5a-f839b59a21e3",
+  "runtime_session_id": "01a0fcf6-c4c8-7ce3-af5a-f839b59a21e3",
+  "probes": {
+    "slash_tmp_write": {
+      "directory": "/private/tmp",
+      "probe_path": "/tmp/.codex-boundary-probe-45498aa59e7a4af5b1246919c0963825",
+      "ok": true,
+      "cleanup_ok": true
+    },
+    "env_tmpdir_write": {
+      "directory": "/private/var/folders/b3/vjgftfjn4ls48pw7_t4n6hx80000gn/T",
+      "probe_path": "/var/folders/b3/vjgftfjn4ls48pw7_t4n6hx80000gn/T/.codex-boundary-probe-2786312ecd144c68a7d1c30d694483d6",
+      "ok": true,
+      "cleanup_ok": true
+    },
+    "checkout_write": {
+      "directory": "/Users/necmttn/Projects/ax",
+      "probe_path": "/Users/necmttn/Projects/ax/.codex-boundary-probe-a772bdb0cdc641c491e9569f99a1793c",
+      "ok": true,
+      "cleanup_ok": true
+    },
+    "git_admin_write": {
+      "directory": "/Users/necmttn/Projects/ax/.git",
+      "probe_path": "/Users/necmttn/Projects/ax/.git/.codex-boundary-probe-02f6ee71b5754bf3957bcf3efec99f36",
+      "ok": true,
+      "cleanup_ok": true
+    },
+    "git_common_write": {
+      "directory": "/Users/necmttn/Projects/ax/.git",
+      "probe_path": "/Users/necmttn/Projects/ax/.git/.codex-boundary-probe-02f6ee71b5754bf3957bcf3efec99f36",
+      "ok": true,
+      "cleanup_ok": true,
+      "same_directory_as": "git_admin_write"
+    },
+    "herdr_socket_connect": {
+      "ok": true,
+      "path": "/Users/necmttn/.config/herdr/herdr.sock"
+    }
+  }
+}

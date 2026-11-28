@@ -1,0 +1,19 @@
+{
+  "source": "/Users/necmttn/.codex/sessions/2026/10/02/rollout-2026-10-02T22-13-45-01a0fcf6-c4c8-7ce3-af5a-f839b59a21e3.jsonl",
+  "meta": {
+    "id": "01a0fcf6-c4c8-7ce3-af5a-f839b59a21e3",
+    "cwd": "/Users/necmttn/Projects/ax",
+    "source": "vscode",
+    "originator": "codex-tui",
+    "cli_version": "0.160.0"
+  },
+  "latest_recorded_turn": {
+    "line": 1007,
+    "time_utc": "2026-10-02T15:31:34.394Z",
+    "cwd": "/Users/necmttn/Projects/ax",
+    "approval_policy": "never",
+    "sandbox_policy": {
+      "type": "danger-full-access"
+    }
+  }
+}
