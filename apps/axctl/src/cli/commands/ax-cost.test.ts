@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
     COST_SESSIONS_LEGEND,
+    parseCostEventWindow,
     renderCostModelsTable,
     renderCostSessionsTable,
     renderCostSplitTable,
@@ -54,6 +55,35 @@ describe("renderCostModelsTable", () => {
         };
 
         expect(renderCostModelsTable(result)).toContain("UNPRICED");
+    });
+});
+
+describe("parseCostEventWindow", () => {
+    test("accepts a complete ordered ISO window", () => {
+        expect(parseCostEventWindow({
+            from: "2026-09-06T16:00:00Z",
+            to: "2026-09-16T09:15:49.885969Z",
+            days: undefined,
+        })).toEqual({
+            from: "2026-09-06T16:00:00Z",
+            to: "2026-09-16T09:15:49.885969Z",
+        });
+    });
+
+    test("rejects partial, invalid, unordered, and conflicting windows", () => {
+        expect(() => parseCostEventWindow({ from: "2026-09-06T16:00:00Z", to: undefined, days: undefined })).toThrow();
+        expect(() => parseCostEventWindow({ from: "invalid", to: "2026-09-16T00:00:00Z", days: undefined })).toThrow();
+        expect(() => parseCostEventWindow({ from: "2026-02-30T00:00:00Z", to: "2026-09-16T00:00:00Z", days: undefined })).toThrow();
+        expect(() => parseCostEventWindow({ from: "2026-09-16T00:00:00Z", to: "2026-09-16T00:00:00Z", days: undefined })).toThrow();
+        expect(() => parseCostEventWindow({ from: "2026-09-06T00:00:00Z", to: "2026-09-16T00:00:00Z", days: 14 })).toThrow();
+    });
+
+    test("orders timestamps that differ after milliseconds", () => {
+        expect(parseCostEventWindow({
+            from: "2026-09-16T09:15:49.885001Z",
+            to: "2026-09-16T09:15:49.885969Z",
+            days: undefined,
+        })).not.toBeNull();
     });
 });
 

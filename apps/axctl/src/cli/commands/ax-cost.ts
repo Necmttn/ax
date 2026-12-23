@@ -14,6 +14,7 @@ import {
     fetchCostModels,
     fetchCostSessions,
     fetchCostSplit,
+    type CostEventWindow,
     type CostModelsResult,
     type CostSessionsResult,
     type CostSplitResult,
@@ -32,11 +33,66 @@ import type { Column, FooterLine } from "../table.js";
 import type { RuntimeManifest } from "./manifest.ts";
 import { fail, jsonFlag, optionValue, positiveLimit } from "./shared.ts";
 
+export function parseCostEventWindow(input: {
+    readonly from: string | undefined;
+    readonly to: string | undefined;
+    readonly days: number | undefined;
+}): CostEventWindow | null {
+    if (input.from === undefined && input.to === undefined) return null;
+    if (input.from === undefined || input.to === undefined) {
+        throw new Error("--from and --to must be supplied together");
+    }
+    if (input.days !== undefined) {
+        throw new Error("--days cannot be used with --from/--to");
+    }
+    const parseUtcMicroseconds = (value: string): bigint | null => {
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/);
+        if (!match) return null;
+        const [, yearText, monthText, dayText, hourText, minuteText, secondText, fractionText] = match;
+        const year = Number(yearText);
+        const month = Number(monthText);
+        const day = Number(dayText);
+        const hour = Number(hourText);
+        const minute = Number(minuteText);
+        const second = Number(secondText);
+        const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+        if (
+            date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day ||
+            date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second
+        ) return null;
+        const micros = BigInt((fractionText ?? "").padEnd(6, "0") || "0");
+        return BigInt(date.getTime()) * 1000n + micros;
+    };
+    const from = parseUtcMicroseconds(input.from);
+    const to = parseUtcMicroseconds(input.to);
+    if (from === null || to === null) {
+        throw new Error("--from and --to must be valid UTC ISO timestamps with up to six fractional digits");
+    }
+    if (from >= to) {
+        throw new Error("--from must be before --to");
+    }
+    return { from: input.from, to: input.to };
+}
+
+const resolveCostEventWindow = (input: Parameters<typeof parseCostEventWindow>[0]): CostEventWindow | null => {
+    try {
+        return parseCostEventWindow(input);
+    } catch (error) {
+        fail(`ax cost: ${error instanceof Error ? error.message : "invalid event window"}`);
+    }
+};
+
+const formatCostWindow = (sinceDays: number, eventWindow: CostEventWindow | null): string =>
+    eventWindow === null
+        ? `${sinceDays} days`
+        : `${eventWindow.from} to ${eventWindow.to} [from,to)`;
+
 // ---------------------------------------------------------------------------
 // ax cost models [--days=N] [--json]
 // ---------------------------------------------------------------------------
 
 export function renderCostModelsTable(result: CostModelsResult): string {
+    const usageHeader = result.countUnit ?? "sessions";
     type ModelRow = {
         model: string;
         sessions: string;
@@ -59,7 +115,7 @@ export function renderCostModelsTable(result: CostModelsResult): string {
 
     const cols: Column<ModelRow>[] = [
         { header: "model", get: (r) => r.model, min: 20 },
-        { header: "sessions", get: (r) => r.sessions, align: "right", min: 8 },
+        { header: usageHeader, get: (r) => r.sessions, align: "right", min: 8 },
         { header: "prompt", get: (r) => r.prompt, align: "right", min: 14 },
         { header: "completion", get: (r) => r.completion, align: "right", min: 14 },
         { header: "cache_read", get: (r) => r.cache_read, align: "right", min: 12 },
@@ -72,10 +128,14 @@ export function renderCostModelsTable(result: CostModelsResult): string {
 
 const cmdCostModels = (input: {
     readonly sinceDays: number;
+    readonly eventWindow: CostEventWindow | null;
     readonly json: boolean;
 }) =>
     Effect.gen(function* () {
-        const result = yield* fetchCostModels({ sinceDays: input.sinceDays });
+        const result = yield* fetchCostModels({
+            sinceDays: input.sinceDays,
+            ...(input.eventWindow === null ? {} : { eventWindow: input.eventWindow }),
+        });
 
         if (input.json) {
             console.log(prettyPrint(result));
@@ -89,25 +149,32 @@ const cmdCostModels = (input: {
 
         printNextLinks(buildCostModelsNext(result));
         console.log(renderCostModelsTable(result));
-        console.log(`\ntotal: ${usd(result.total_cost_usd)}  (${input.sinceDays} days)`);
+        console.log(`\ntotal: ${usd(result.total_cost_usd)}  (${formatCostWindow(input.sinceDays, input.eventWindow)})`);
     });
 
 const costModelsCommand = Command.make(
     "models",
     {
-        days: Flag.integer("days").pipe(Flag.withDefault(COST_DEFAULT_WINDOW_DAYS)),
+        days: Flag.integer("days").pipe(Flag.optional),
+        from: Flag.string("from").pipe(Flag.optional),
+        to: Flag.string("to").pipe(Flag.optional),
         json: jsonFlag,
     },
-    ({ days, json }) => {
-        if (!Number.isInteger(days) || days <= 0) {
-            fail(`ax cost models: --days must be a positive integer (got "${days}")`);
+    ({ days, from, to, json }) => {
+        const suppliedDays = optionValue(days);
+        const eventWindow = resolveCostEventWindow({
+            from: optionValue(from), to: optionValue(to), days: suppliedDays,
+        });
+        const sinceDays = suppliedDays ?? COST_DEFAULT_WINDOW_DAYS;
+        if (eventWindow === null && (!Number.isInteger(sinceDays) || sinceDays <= 0)) {
+            fail(`ax cost models: --days must be a positive integer (got "${sinceDays}")`);
         }
-        return cmdCostModels({ sinceDays: days, json });
+        return cmdCostModels({ sinceDays, eventWindow, json });
     },
 ).pipe(
     Command.withDescription(
         "Per-model rollup: sessions, prompt/completion/cache tokens, estimated cost. " +
-        "--days=N (default 14)  --json",
+        "--days=N (default 14) or --from=UTC_ISO --to=UTC_ISO  --json",
     ),
 );
 
@@ -214,6 +281,7 @@ const costSessionsCommand = Command.make(
 // ---------------------------------------------------------------------------
 
 export function renderCostSplitTable(result: CostSplitResult): string {
+    const usageHeader = result.countUnit ?? "sessions";
     type SplitRow = {
         origin: string;
         model: string;
@@ -254,7 +322,7 @@ export function renderCostSplitTable(result: CostSplitResult): string {
     const cols: Column<SplitRow>[] = [
         { header: "origin", get: (r) => r.origin, width: 8 },
         { header: "model", get: (r) => r.model, min: modelW },
-        { header: "sessions", get: (r) => r.sessions, align: "right", width: 8 },
+        { header: usageHeader, get: (r) => r.sessions, align: "right", width: 8 },
         { header: "prompt", get: (r) => r.prompt, align: "right", width: 14 },
         { header: "completion", get: (r) => r.completion, align: "right", width: 14 },
         { header: "cost", get: (r) => r.cost, align: "right", width: 10, footerRule: true },
@@ -266,10 +334,14 @@ export function renderCostSplitTable(result: CostSplitResult): string {
 
 const cmdCostSplit = (input: {
     readonly sinceDays: number;
+    readonly eventWindow: CostEventWindow | null;
     readonly json: boolean;
 }) =>
     Effect.gen(function* () {
-        const result = yield* fetchCostSplit({ sinceDays: input.sinceDays });
+        const result = yield* fetchCostSplit({
+            sinceDays: input.sinceDays,
+            ...(input.eventWindow === null ? {} : { eventWindow: input.eventWindow }),
+        });
 
         if (input.json) {
             console.log(prettyPrint(result));
@@ -283,25 +355,32 @@ const cmdCostSplit = (input: {
 
         printNextLinks(buildCostSplitNext(result));
         console.log(renderCostSplitTable(result));
-        console.log(`\n(${input.sinceDays} days)`);
+        console.log(`\n(${formatCostWindow(input.sinceDays, input.eventWindow)})`);
     });
 
 const costSplitCommand = Command.make(
     "split",
     {
-        days: Flag.integer("days").pipe(Flag.withDefault(COST_DEFAULT_WINDOW_DAYS)),
+        days: Flag.integer("days").pipe(Flag.optional),
+        from: Flag.string("from").pipe(Flag.optional),
+        to: Flag.string("to").pipe(Flag.optional),
         json: jsonFlag,
     },
-    ({ days, json }) => {
-        if (!Number.isInteger(days) || days <= 0) {
-            fail(`ax cost split: --days must be a positive integer (got "${days}")`);
+    ({ days, from, to, json }) => {
+        const suppliedDays = optionValue(days);
+        const eventWindow = resolveCostEventWindow({
+            from: optionValue(from), to: optionValue(to), days: suppliedDays,
+        });
+        const sinceDays = suppliedDays ?? COST_DEFAULT_WINDOW_DAYS;
+        if (eventWindow === null && (!Number.isInteger(sinceDays) || sinceDays <= 0)) {
+            fail(`ax cost split: --days must be a positive integer (got "${sinceDays}")`);
         }
-        return cmdCostSplit({ sinceDays: days, json });
+        return cmdCostSplit({ sinceDays, eventWindow, json });
     },
 ).pipe(
     Command.withDescription(
         "Cost matrix: origin (main vs subagent) x model with cost, tokens, and share-of-total. " +
-        "--days=N (default 14)  --json",
+        "--days=N (default 14) or --from=UTC_ISO --to=UTC_ISO  --json",
     ),
 );
 

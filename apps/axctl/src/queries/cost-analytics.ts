@@ -1,6 +1,7 @@
 /**
  * `ax cost models / sessions / split`: model/cost analytics over
- * `session_token_usage`. GROUP BY stays on scalar fields of the scanned table
+ * `session_token_usage`, or `turn_token_usage` for fixed event windows.
+ * GROUP BY stays on scalar fields of the scanned table
  * only (source, model); any grouping that needs a derived dimension (origin)
  * happens in JS after a single scan, so origin classification lives in one
  * place (`originOfSource`) instead of duplicated SQL CASE logic.
@@ -14,7 +15,7 @@
 import { Effect, Schema } from "effect";
 import { NumberFromBigIntColumn, TimestampColumn } from "@ax/lib/duckdb/columns";
 import { CacheRead } from "@ax/lib/duckdb/seam";
-import { eqClause, withinDaysClause } from "@ax/lib/duckdb/clause";
+import { eqClause, withinDaysClause, type Clause } from "@ax/lib/duckdb/clause";
 import { fetchContentTypeBreakdown, type ContentTypeBreakdown } from "./content-types.ts";
 import { originOfSource } from "../ingest/source-origin.ts";
 import { estimateCost, normalizeModelName, pricingForModel, type ModelPricing } from "../ingest/model-pricing.ts";
@@ -57,6 +58,29 @@ const CostSplitAggRow = Schema.Struct({
 
 /** Default look-back window for all `ax cost *` subcommands (models / sessions / split). */
 export const COST_DEFAULT_WINDOW_DAYS = 14;
+
+/** A fixed, half-open event window. Event windows use turn-grain usage. */
+export interface CostEventWindow {
+    /** Original ISO text preserves DuckDB microsecond precision. */
+    readonly from: string;
+    /** Original ISO text preserves DuckDB microsecond precision. */
+    readonly to: string;
+}
+
+export interface CostEventWindowMetadata extends CostEventWindow {
+    readonly boundary: "[from,to)";
+}
+
+const eventUsageSource = (eventWindow: CostEventWindow): {
+    readonly table: "turn_token_usage";
+    readonly clause: Clause;
+} => ({
+        table: "turn_token_usage",
+        clause: {
+            sql: "AND ts >= ? AND ts < ?",
+            params: [eventWindow.from, eventWindow.to],
+        },
+    });
 
 /**
  * SQL-interpolation boundary guard for day-window values.
@@ -182,6 +206,12 @@ export interface CostModelsRow {
 export interface CostModelsResult {
     readonly rows: ReadonlyArray<CostModelsRow>;
     readonly total_cost_usd: number;
+    /** Present only for a fixed event window. */
+    readonly window?: CostEventWindowMetadata;
+    /** Present only for a fixed event window. */
+    readonly scope?: "turn_token_usage";
+    /** Present only for a fixed event window. */
+    readonly countUnit?: "turns";
 }
 
 /**
@@ -189,9 +219,11 @@ export interface CostModelsResult {
  * GROUP BY + deref inside aggregates; aggregation is done in JS.
  */
 export const fetchCostModels = Effect.fn("queries.fetchCostModels")(
-    function* (opts: { readonly sinceDays: number }) {
+    function* (opts: { readonly sinceDays: number; readonly eventWindow?: CostEventWindow }) {
         const read = yield* CacheRead;
-        const clause = withinDaysClause("ts", sqlWindowDays(opts.sinceDays));
+        const usage = opts.eventWindow
+            ? eventUsageSource(opts.eventWindow)
+            : { table: "session_token_usage" as const, clause: withinDaysClause("ts", sqlWindowDays(opts.sinceDays)) };
         const rows = yield* read.rows(
             CostModelsAggRow,
             `SELECT
@@ -204,11 +236,11 @@ export const fetchCostModels = Effect.fn("queries.fetchCostModels")(
     coalesce(sum(cache_read_input_tokens), 0) AS cache_read_tokens,
     coalesce(sum(cache_creation_input_tokens), 0) AS cache_create_tokens,
     coalesce(sum(estimated_cost_usd), 0) AS cost_usd
-FROM session_token_usage
-WHERE 1 = 1 ${clause.sql}
+FROM ${usage.table}
+WHERE 1 = 1 ${usage.clause.sql}
 GROUP BY model
 ORDER BY cost_usd DESC;`,
-            clause.params,
+            usage.clause.params,
         );
 
         // Lazy: the catalog round-trip only happens when some row actually
@@ -254,7 +286,17 @@ ORDER BY cost_usd DESC;`,
         parsed.sort((a, b) => b.cost_usd - a.cost_usd);
 
         const total_cost_usd = parsed.reduce((sum, r) => sum + r.cost_usd, 0);
-        return { rows: parsed, total_cost_usd } satisfies CostModelsResult;
+        if (opts.eventWindow) return {
+            rows: parsed,
+            total_cost_usd,
+            window: { ...opts.eventWindow, boundary: "[from,to)" },
+            scope: "turn_token_usage",
+            countUnit: "turns",
+        } satisfies CostModelsResult;
+        return {
+            rows: parsed,
+            total_cost_usd,
+        } satisfies CostModelsResult;
     },
 );
 
@@ -361,7 +403,13 @@ export interface CostSplitResult {
      * CostSplitRow is aggregated by (origin x model) with no per-session id,
      * so per-row tagging is not meaningful - the distribution is a sibling
      * field instead. */
-    readonly contentTypes: ContentTypeBreakdown;
+    readonly contentTypes?: ContentTypeBreakdown;
+    /** Present only for a fixed event window. */
+    readonly window?: CostEventWindowMetadata;
+    /** Present only for a fixed event window. */
+    readonly scope?: "turn_token_usage";
+    /** Present only for a fixed event window. */
+    readonly countUnit?: "turns";
 }
 
 /**
@@ -370,9 +418,11 @@ export interface CostSplitResult {
  * Aggregation + share computation run in JS after a single DB scan.
  */
 export const fetchCostSplit = Effect.fn("queries.fetchCostSplit")(
-    function* (opts: { readonly sinceDays: number }) {
+    function* (opts: { readonly sinceDays: number; readonly eventWindow?: CostEventWindow }) {
         const read = yield* CacheRead;
-        const clause = withinDaysClause("ts", sqlWindowDays(opts.sinceDays));
+        const usage = opts.eventWindow
+            ? eventUsageSource(opts.eventWindow)
+            : { table: "session_token_usage" as const, clause: withinDaysClause("ts", sqlWindowDays(opts.sinceDays)) };
         const rows = yield* read.rows(
             CostSplitAggRow,
             `SELECT
@@ -386,11 +436,11 @@ export const fetchCostSplit = Effect.fn("queries.fetchCostSplit")(
     coalesce(sum(cache_read_input_tokens), 0) AS cache_read_tokens,
     coalesce(sum(cache_creation_input_tokens), 0) AS cache_create_tokens,
     coalesce(sum(estimated_cost_usd), 0) AS cost_usd
-FROM session_token_usage
-WHERE 1 = 1 ${clause.sql}
+FROM ${usage.table}
+WHERE 1 = 1 ${usage.clause.sql}
 GROUP BY source, model
 ORDER BY cost_usd DESC;`,
-            clause.params,
+            usage.clause.params,
         );
 
         // Aggregate per (origin × model)
@@ -488,8 +538,19 @@ ORDER BY cost_usd DESC;`,
             share_pct: totalCost > 0 ? (cell.cost_usd / totalCost) * 100 : 0,
         }));
 
-        const contentTypes = yield* fetchContentTypeBreakdown();
+        if (opts.eventWindow) return {
+            rows: splitRows,
+            totals,
+            window: { ...opts.eventWindow, boundary: "[from,to)" },
+            scope: "turn_token_usage",
+            countUnit: "turns",
+        } satisfies CostSplitResult;
 
-        return { rows: splitRows, totals, contentTypes } satisfies CostSplitResult;
+        const contentTypes = yield* fetchContentTypeBreakdown();
+        return {
+            rows: splitRows,
+            totals,
+            contentTypes,
+        } satisfies CostSplitResult;
     },
 );

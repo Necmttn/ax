@@ -73,12 +73,17 @@ const discover = (
             .pipe(skipNotFound<ReadonlyArray<string>>([]));
         for (const projectDir of projectDirs) {
             const fullProject = path.join(transcriptsDir, projectDir);
+            const projectInfo = yield* fs.stat(fullProject).pipe(skipNotFound(null));
+            if (projectInfo?.type !== "Directory") continue;
             const entries = yield* fs
                 .readDirectory(fullProject)
                 .pipe(skipNotFound<ReadonlyArray<string>>([]));
             for (const entry of entries) {
                 if (entry.endsWith(".jsonl")) continue;
-                const subagentDir = path.join(fullProject, entry, "subagents");
+                const sessionDir = path.join(fullProject, entry);
+                const sessionInfo = yield* fs.stat(sessionDir).pipe(skipNotFound(null));
+                if (sessionInfo?.type !== "Directory") continue;
+                const subagentDir = path.join(sessionDir, "subagents");
                 const agentFiles = yield* fs
                     .readDirectory(subagentDir)
                     .pipe(skipNotFound<ReadonlyArray<string>>([]));

@@ -375,6 +375,10 @@ function createClaudeExtractor(path: Path.Path, projectDir: string, sessionId: s
     let usageCacheRead = 0;
     let sawUsage = false;
     const turnTokenUsages: ClaudeTurnTokenUsage[] = [];
+    // Claude writes one native assistant message across several transcript
+    // entries. Later entries repeat `message.id` and may replace the usage
+    // block, so retain only that message's final usage record.
+    const turnUsageIndexByMessageId = new Map<string, number>();
 
     const nextProviderSeq = (): number => {
         providerSeq += 1;
@@ -1045,6 +1049,20 @@ function createClaudeExtractor(path: Path.Path, projectDir: string, sessionId: s
                 const completion = usage.output_tokens ?? 0;
                 const cacheCreation = usage.cache_creation_input_tokens ?? 0;
                 const cacheRead = usage.cache_read_input_tokens ?? 0;
+                const messageId = isRecord(rawEntry.message)
+                    ? stringField(rawEntry.message, "id")
+                    : null;
+
+                const existingIndex = messageId === null
+                    ? undefined
+                    : turnUsageIndexByMessageId.get(messageId);
+                if (existingIndex !== undefined) {
+                    const previous = turnTokenUsages[existingIndex]!;
+                    usageFreshInput -= previous.freshInputTokens;
+                    usageCompletion -= previous.completionTokens;
+                    usageCacheCreation -= previous.cacheCreationInputTokens;
+                    usageCacheRead -= previous.cacheReadInputTokens;
+                }
                 usageFreshInput += freshInput;
                 usageCompletion += completion;
                 usageCacheCreation += cacheCreation;
@@ -1058,7 +1076,7 @@ function createClaudeExtractor(path: Path.Path, projectDir: string, sessionId: s
                 const diagnostics = message?.diagnostics ?? null;
                 const cacheMissReason = diagnostics?.cache_miss_reason;
                 // Per-turn usage drives the inspector's per-turn cost rail.
-                turnTokenUsages.push({
+                const turnUsage: ClaudeTurnTokenUsage = {
                     seq,
                     ts,
                     model,
@@ -1074,7 +1092,13 @@ function createClaudeExtractor(path: Path.Path, projectDir: string, sessionId: s
                         ? stringField(cacheMissReason, "type")
                         : null,
                     apiErrorStatus: scalarToString(entry.api_error_status ?? diagnostics?.api_error_status),
-                });
+                };
+                if (existingIndex === undefined) {
+                    turnTokenUsages.push(turnUsage);
+                    if (messageId !== null) turnUsageIndexByMessageId.set(messageId, turnTokenUsages.length - 1);
+                } else {
+                    turnTokenUsages[existingIndex] = turnUsage;
+                }
             }
             const messageContent = message?.content;
             const content = asContentBlocks(messageContent);
@@ -1603,7 +1627,18 @@ const writeClaudeTokenUsageRows = (
     extracted: FileExtract,
     source: "claude" | "claude-subagent",
     pricingCatalog: ReadonlyMap<string, ModelPricing>,
+    clearedTurnUsageSessions?: Set<string>,
 ) => Effect.gen(function* () {
+    // `turn_token_usage` is spooled. Its DELETE passes through immediately,
+    // so clear each session only before this stage appends that session's first
+    // row. A later delete could miss rows still buffered in the spool.
+    if (clearedTurnUsageSessions === undefined || !clearedTurnUsageSessions.has(extracted.session.id)) {
+        yield* write.exec(
+            "DELETE FROM turn_token_usage WHERE session = ? AND source = ? AND usage_source = ?",
+            [extracted.session.id, source, "claude_transcript.message_usage"],
+        );
+        clearedTurnUsageSessions?.add(extracted.session.id);
+    }
     const usage = extracted.tokenUsage;
     const turnCosts = extracted.turnTokenUsages.map((turnUsage) => estimateCost({
         modelKey: normalizeModelName(turnUsage.model),
@@ -1701,7 +1736,8 @@ const writeClaudeTokenUsage = (
     write: CacheWriteService,
     extracted: FileExtract,
     pricingCatalog: ReadonlyMap<string, ModelPricing>,
-) => writeClaudeTokenUsageRows(write, extracted, "claude", pricingCatalog);
+    clearedTurnUsageSessions: Set<string>,
+) => writeClaudeTokenUsageRows(write, extracted, "claude", pricingCatalog, clearedTurnUsageSessions);
 
 /**
  * Subagent variant: identical rows, but `source = "claude-subagent"` so
@@ -1808,6 +1844,9 @@ export const ingestTranscripts = Effect.fn("transcripts.ingest")(
         let hookEventCount = 0;
         let hookCommandInvocationCount = 0;
         let malformedLineCount = 0;
+        // See writeClaudeTokenUsageRows: a session can only clear its spooled
+        // usage before its first append in this ingest stage.
+        const clearedTurnUsageSessions = new Set<string>();
         const concurrency = cfg.knobs.claudeConcurrency;
         const rawMaxBytes = cfg.knobs.claudeRawMaxBytes;
         const bucketsDir = path.join(cfg.paths.dataDir, "buckets");
@@ -1946,7 +1985,7 @@ export const ingestTranscripts = Effect.fn("transcripts.ingest")(
                 extracted.session.raw_file = pointer;
                 yield* upsertSessions(write, [extracted.session]);
                 sessions += 1;
-                yield* writeClaudeTokenUsage(write, extracted, pricingCatalog);
+                yield* writeClaudeTokenUsage(write, extracted, pricingCatalog, clearedTurnUsageSessions);
                 // Resolve invoked names onto the catalog before writing so the
                 // `invoked` and `concerns` edges land on the real skill row.
                 const resolvedInvocations = extracted.invocations.map((inv) => ({

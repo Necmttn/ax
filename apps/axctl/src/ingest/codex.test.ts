@@ -512,6 +512,170 @@ describe("Codex transcript extraction", () => {
         expect(extracted?.turnTokenUsages[0]?.usageSource).toBe("codex_token_count.last_token_usage");
     });
 
+    test("prefers final native response usage over interleaved token_count events", async () => {
+        const extracted = __testExtractCodexJsonlLines([
+            JSON.stringify({
+                type: "session_meta",
+                timestamp: "2026-09-16T10:00:00.000Z",
+                payload: { id: "child-thread", thread_source: "subagent", forked_from_id: "parent-thread", model_provider: "openai" },
+            }),
+            JSON.stringify({
+                type: "session_meta",
+                timestamp: "2026-09-16T10:00:00.001Z",
+                payload: { id: "parent-thread", thread_source: "user" },
+            }),
+            JSON.stringify({ type: "turn_context", payload: { model: "gpt-5.6-terra" } }),
+            JSON.stringify({
+                type: "response_item",
+                payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "first" }] },
+            }),
+            JSON.stringify({
+                type: "token_usage_record",
+                payload: {
+                    thread_id: "child-thread", turn_id: "turn-a", session_id: "session-a", root_turn_id: "root-a", response_id: "response-a",
+                    usage: { input_tokens: 10, cached_input_tokens: 5, cache_write_input_tokens: 2, output_tokens: 3, reasoning_output_tokens: 1, total_tokens: 13 },
+                    turn_token_usage: { input_tokens: 10, cached_input_tokens: 5, cache_write_input_tokens: 2, output_tokens: 3, reasoning_output_tokens: 1, total_tokens: 13 },
+                    thread_token_usage: { input_tokens: 10, cached_input_tokens: 5, cache_write_input_tokens: 2, output_tokens: 3, reasoning_output_tokens: 1, total_tokens: 13 },
+                },
+            }),
+            JSON.stringify({ type: "turn_context", payload: { model: "gpt-5.6-sol" } }),
+            JSON.stringify({
+                type: "response_item",
+                payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "second" }] },
+            }),
+            JSON.stringify({
+                type: "event_msg",
+                payload: { type: "token_count", info: {
+                    total_token_usage: { input_tokens: 9_999, output_tokens: 9_999, total_tokens: 19_998 },
+                    last_token_usage: { input_tokens: 9_999, output_tokens: 9_999, total_tokens: 19_998 },
+                } },
+            }),
+            JSON.stringify({
+                type: "token_usage_record",
+                payload: {
+                    thread_id: "child-thread", turn_id: "turn-b", session_id: "session-a", root_turn_id: "root-a", response_id: "response-b",
+                    usage: { input_tokens: 20, cached_input_tokens: 10, cache_write_input_tokens: 5, output_tokens: 6, reasoning_output_tokens: 2, total_tokens: 26 },
+                    turn_token_usage: { input_tokens: 20, cached_input_tokens: 10, cache_write_input_tokens: 5, output_tokens: 6, reasoning_output_tokens: 2, total_tokens: 26 },
+                    thread_token_usage: { input_tokens: 30, cached_input_tokens: 15, cache_write_input_tokens: 7, output_tokens: 9, reasoning_output_tokens: 3, total_tokens: 39 },
+                },
+            }),
+            JSON.stringify({
+                type: "token_usage_record",
+                payload: {
+                    thread_id: "child-thread", turn_id: "turn-a", session_id: "session-a", root_turn_id: "root-a", response_id: "response-a",
+                    usage: { input_tokens: 12, cached_input_tokens: 6, cache_write_input_tokens: 3, output_tokens: 4, reasoning_output_tokens: 1, total_tokens: 16 },
+                    turn_token_usage: { input_tokens: 12, cached_input_tokens: 6, cache_write_input_tokens: 3, output_tokens: 4, reasoning_output_tokens: 1, total_tokens: 16 },
+                    thread_token_usage: { input_tokens: 32, cached_input_tokens: 16, cache_write_input_tokens: 8, output_tokens: 10, reasoning_output_tokens: 4, total_tokens: 42 },
+                },
+            }),
+        ]);
+
+        expect(extracted?.session.id).toBe("child-thread");
+        expect(extracted?.tokenUsage).toMatchObject({
+            session: "child-thread", promptTokens: 32, cacheReadInputTokens: 16,
+            completionTokens: 10, reasoningOutputTokens: 4, estimatedTokens: 42,
+        });
+        expect(extracted?.turnTokenUsages).toEqual([
+            expect.objectContaining({ seq: 1, model: "gpt-5.6-terra", promptTokens: 12, cacheReadInputTokens: 6, cacheCreationInputTokens: 3, completionTokens: 4, usageSource: "codex_token_usage_record.usage" }),
+            expect.objectContaining({ seq: 2, model: "gpt-5.6-sol", promptTokens: 20, cacheReadInputTokens: 10, cacheCreationInputTokens: 5, completionTokens: 6, usageSource: "codex_token_usage_record.usage" }),
+        ]);
+
+        const written = new Map<string, Record<string, unknown>[]>();
+        const write = {
+            put: (table: string, row: Record<string, unknown>) => Effect.sync(() => {
+                written.set(table, [...(written.get(table) ?? []), row]);
+            }),
+            putMany: (table: string, rows: Record<string, unknown>[]) => Effect.sync(() => {
+                written.set(table, [...(written.get(table) ?? []), ...rows]);
+            }),
+        };
+        await Effect.runPromise(__testWriteCodexTokenUsage(
+            write as never,
+            extracted!.tokenUsage,
+            extracted!.turnTokenUsages,
+            "codex-subagent",
+            builtInPricingCatalog(),
+        ));
+        expect(written.get("session_token_usage")?.[0]).toMatchObject({
+            session: "child-thread", source: "codex-subagent", prompt_tokens: 32,
+            cache_creation_input_tokens: 8, cache_read_input_tokens: 16,
+            completion_tokens: 10, reasoning_output_tokens: 4,
+        });
+        expect(written.get("turn_token_usage")?.map((row) => ({
+            model: row.model, usage_source: row.usage_source, prompt_tokens: row.prompt_tokens,
+        }))).toEqual([
+            { model: "gpt-5.6-terra", usage_source: "codex_token_usage_record.usage", prompt_tokens: 12 },
+            { model: "gpt-5.6-sol", usage_source: "codex_token_usage_record.usage", prompt_tokens: 20 },
+        ]);
+    });
+
+    test("defers token_count fallback until native response identities are known", () => {
+        const usage = (input: number) => ({ input_tokens: input, output_tokens: 1, total_tokens: input + 1 });
+        const native = (response_id: string, input: number) => JSON.stringify({
+            type: "token_usage_record",
+            payload: {
+                thread_id: "native-order", turn_id: "turn-1", session_id: "session-1", root_turn_id: "root-1", response_id,
+                usage: usage(input), turn_token_usage: usage(input), thread_token_usage: usage(input),
+            },
+        });
+        const lines = [
+            JSON.stringify({ type: "session_meta", payload: { id: "native-order", model: "gpt-5.6" } }),
+            JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: usage(100), last_token_usage: usage(100) } } }),
+            JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [] } }),
+            JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: usage(200), last_token_usage: usage(100) } } }),
+            native("response-a", 10),
+            native("response-b", 20),
+            native("response-a", 12),
+        ];
+        const extracted = __testExtractCodexJsonlLines(lines);
+
+        expect(extracted?.turnTokenUsages.map((row) => ({
+            responseId: row.responseId, seq: row.seq, promptTokens: row.promptTokens,
+        }))).toEqual([
+            { responseId: "response-a", seq: 1, promptTokens: 12 },
+            { responseId: "response-b", seq: -1, promptTokens: 20 },
+        ]);
+        expect(extracted?.tokenUsage?.promptTokens).toBe(12);
+
+        const streamed = __testStreamCodexJsonlLines(lines, 2);
+        const writtenTurns = new Set(
+            streamed.flatMap((batch) => normalizedCodexBatch(batch, 1200).turns)
+                .map((turn) => turnRecordKey(turn.sessionId, turn.seq)),
+        );
+        const writtenUsageTurns = new Set(
+            streamed.flatMap((batch) => batch.turnTokenUsages)
+                .map((usage) => turnRecordKey(usage.session, usage.seq)),
+        );
+        expect(writtenUsageTurns).toEqual(writtenTurns);
+    });
+
+    test("keeps token_count fallback for a logical turn without native usage", () => {
+        const usage = (input: number) => ({ input_tokens: input, output_tokens: 1, total_tokens: input + 1 });
+        const extracted = __testExtractCodexJsonlLines([
+            JSON.stringify({ type: "session_meta", payload: { id: "mixed-native", model: "gpt-5.6" } }),
+            JSON.stringify({ type: "turn_context", payload: { turn_id: "legacy-turn" } }),
+            JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [] } }),
+            JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: usage(100), last_token_usage: usage(100) } } }),
+            JSON.stringify({ type: "turn_context", payload: { turn_id: "native-turn" } }),
+            JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [] } }),
+            JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: usage(200), last_token_usage: usage(100) } } }),
+            JSON.stringify({
+                type: "token_usage_record",
+                payload: {
+                    thread_id: "mixed-native", turn_id: "native-turn", session_id: "session-1", root_turn_id: "root-1", response_id: "native-response",
+                    usage: usage(12), turn_token_usage: usage(12), thread_token_usage: usage(112),
+                },
+            }),
+        ]);
+
+        expect(extracted?.turnTokenUsages.map((row) => ({
+            seq: row.seq, responseId: row.responseId, promptTokens: row.promptTokens,
+        }))).toEqual([
+            { seq: 2, responseId: "native-response", promptTokens: 12 },
+            { seq: 1, responseId: undefined, promptTokens: 100 },
+        ]);
+    });
+
     test("writes merged catalog pricing for an upstream-only Codex model", async () => {
         const model = "gpt-upstream-only";
         const extracted = __testExtractCodexJsonlLines([

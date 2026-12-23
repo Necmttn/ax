@@ -116,6 +116,7 @@ interface CodexTokenUsage {
     model: string | null;
     promptTokens: number | null;
     completionTokens: number | null;
+    cacheCreationInputTokens: number | null;
     cacheReadInputTokens: number | null;
     /** total_token_usage.reasoning_output_tokens - codex thinking spend. */
     reasoningOutputTokens: number | null;
@@ -124,12 +125,16 @@ interface CodexTokenUsage {
     totalTokenUsage: Record<string, unknown>;
     lastTokenUsage: Record<string, unknown> | null;
     tokenCountEvents: number;
+    usageSource: string;
+    tokenSourceDetail: string;
     ts: string;
 }
 
 export interface CodexTurnTokenUsage {
     session: string;
     seq: number;
+    /** Native response identity. It deduplicates final usage updates. */
+    responseId?: string;
     ts: string;
     model: string | null;
     promptTokens: number | null;
@@ -290,6 +295,8 @@ function codexTokenUsageFromPayload(
 
     const promptTokens = numberField(totalTokenUsage, "input_tokens");
     const completionTokens = numberField(totalTokenUsage, "output_tokens");
+    const cacheCreationInputTokens = numberField(totalTokenUsage, "cache_creation_input_tokens") ??
+        numberField(totalTokenUsage, "cache_write_input_tokens");
     const cacheReadInputTokens = numberField(totalTokenUsage, "cached_input_tokens");
     const reasoningOutputTokens = numberField(totalTokenUsage, "reasoning_output_tokens");
     const estimatedTokens = numberField(totalTokenUsage, "total_tokens") ??
@@ -301,6 +308,7 @@ function codexTokenUsageFromPayload(
         model: concreteCodexModel(currentSession),
         promptTokens,
         completionTokens,
+        cacheCreationInputTokens,
         cacheReadInputTokens,
         reasoningOutputTokens,
         estimatedTokens,
@@ -308,6 +316,8 @@ function codexTokenUsageFromPayload(
         totalTokenUsage,
         lastTokenUsage,
         tokenCountEvents,
+        usageSource: "codex_token_count",
+        tokenSourceDetail: "codex_token_count.total_token_usage",
         ts,
     };
 }
@@ -322,7 +332,8 @@ const tokenMetricsFromRecord = (usage: Record<string, unknown>) => {
     const promptTokens = numberField(usage, "input_tokens");
     const completionTokens = numberField(usage, "output_tokens");
     const cacheReadInputTokens = numberField(usage, "cached_input_tokens");
-    const cacheCreationInputTokens = numberField(usage, "cache_creation_input_tokens");
+    const cacheCreationInputTokens = numberField(usage, "cache_creation_input_tokens") ??
+        numberField(usage, "cache_write_input_tokens");
     const reasoningOutputTokens = numberField(usage, "reasoning_output_tokens");
     const estimatedTokens = numberField(usage, "total_tokens") ??
         (promptTokens ?? 0) + (completionTokens ?? 0);
@@ -388,6 +399,64 @@ function codexTurnTokenUsageFromPayload(
             : "codex_token_count.total_token_usage_first",
         usageQuality: previousTotalUsage ? "derived_delta" : CODEX_TURN_USAGE_QUALITY_FIRST_TOTAL,
         raw: usage.totalTokenUsage,
+    };
+}
+
+function codexNativeTokenUsageFromPayload(
+    payload: Record<string, unknown>,
+    ts: string,
+    currentSession: CodexSession,
+): CodexTokenUsage | null {
+    const threadTokenUsage = isRecord(payload.thread_token_usage) ? payload.thread_token_usage : null;
+    const responseUsage = isRecord(payload.usage) ? payload.usage : null;
+    const totalTokenUsage = threadTokenUsage ?? responseUsage;
+    if (!totalTokenUsage) return null;
+
+    const metrics = tokenMetricsFromRecord(totalTokenUsage);
+    return {
+        session: currentSession.id,
+        model: concreteCodexModel(currentSession),
+        promptTokens: metrics.promptTokens,
+        completionTokens: metrics.completionTokens,
+        cacheCreationInputTokens: metrics.cacheCreationInputTokens,
+        cacheReadInputTokens: metrics.cacheReadInputTokens,
+        reasoningOutputTokens: metrics.reasoningOutputTokens,
+        estimatedTokens: metrics.estimatedTokens,
+        contextWindow: null,
+        totalTokenUsage,
+        lastTokenUsage: responseUsage,
+        tokenCountEvents: 0,
+        usageSource: "codex_token_usage_record",
+        tokenSourceDetail: threadTokenUsage
+            ? "codex_token_usage_record.thread_token_usage"
+            : "codex_token_usage_record.usage",
+        ts,
+    };
+}
+
+function codexNativeTurnTokenUsage(
+    payload: Record<string, unknown>,
+    ts: string,
+    session: string,
+    seq: number,
+    model: string | null,
+): CodexTurnTokenUsage | null {
+    // Zero means no response item exists yet. Negative values reserve unique
+    // persisted rows for native responses that share an item sequence.
+    if (seq === 0) return null;
+    const responseUsage = isRecord(payload.usage) ? payload.usage : null;
+    const turnUsage = isRecord(payload.turn_token_usage) ? payload.turn_token_usage : null;
+    const usage = responseUsage ?? turnUsage;
+    if (!usage) return null;
+    return {
+        session,
+        seq,
+        ts,
+        model,
+        ...tokenMetricsFromRecord(usage),
+        usageSource: "codex_token_usage_record.usage",
+        usageQuality: "provider_response",
+        raw: payload,
     };
 }
 
@@ -487,6 +556,7 @@ function createCodexExtractor(
     let session: CodexSession | null = null;
     const turns: CodexTurn[] = [];
     const turnTokenUsages: CodexTurnTokenUsage[] = [];
+    const legacyTurnTokenUsages: Array<{ turnId: string | null; usage: CodexTurnTokenUsage }> = [];
     const invocations: CodexInvocation[] = [];
     const toolCalls: MutableToolCallWrite[] = [];
     const providerEvents: AgentEventWrite[] = [];
@@ -497,8 +567,15 @@ function createCodexExtractor(
     const warnings: string[] = [];
     let lastContextTokens: number | null = null;
     let tokenUsage: CodexTokenUsage | null = null;
+    let legacyTokenUsage: CodexTokenUsage | null = null;
     let tokenCountEvents = 0;
+    let nativeUsageSeen = false;
     let previousTotalTokenUsage: Record<string, unknown> | null = null;
+    let currentLogicalTurnId: string | null = null;
+    const nativeLogicalTurnIds = new Set<string>();
+    const responseOwners = new Map<string, { seq: number; model: string | null }>();
+    const nativeResponseBySeq = new Map<number, string>();
+    let nextSyntheticNativeUsageSeq = -1;
     const toolCallsByCallId = new Map<string, MutableToolCallWrite>();
     const pendingToolResultsByCallId = new Map<string, ToolResultFields>();
     const planCreatedAtBySource = new Map<string, string>();
@@ -872,6 +949,7 @@ function createCodexExtractor(
             session.ended_at = ts;
 
             if (type === "turn_context" && payload) {
+                currentLogicalTurnId = stringField(payload, "turn_id");
                 const collabSettings = isRecord(payload.collaboration_mode) &&
                     isRecord(payload.collaboration_mode.settings)
                     ? payload.collaboration_mode.settings
@@ -887,13 +965,86 @@ function createCodexExtractor(
 
             if (type === "event_msg" && payload && stringField(payload, "type") === "token_count") {
                 tokenCountEvents += 1;
+                // Recent transcripts carry one native record per response. Its
+                // values are request-grain, while token_count is a concurrent
+                // cumulative event stream. Native session totals win, but a
+                // mixed transcript can still need event fallback for a later
+                // response that has no native record.
                 const nextUsage = codexTokenUsageFromPayload(payload, ts, session, tokenCountEvents);
                 if (nextUsage) {
                     const turnUsage = codexTurnTokenUsageFromPayload(nextUsage, seq, previousTotalTokenUsage);
-                    if (turnUsage) turnTokenUsages.push(turnUsage);
                     previousTotalTokenUsage = nextUsage.totalTokenUsage;
-                    tokenUsage = nextUsage;
+                    if (turnUsage) legacyTurnTokenUsages.push({ turnId: currentLogicalTurnId, usage: turnUsage });
+                    legacyTokenUsage = nextUsage;
                     lastContextTokens = (nextUsage.lastTokenUsage ? numberField(nextUsage.lastTokenUsage, "input_tokens") : null) ?? lastContextTokens;
+                }
+                return;
+            }
+
+            if (type === "token_usage_record" && payload) {
+                const nextUsage = codexNativeTokenUsageFromPayload(payload, ts, session);
+                if (!nextUsage) return;
+                nativeUsageSeen = true;
+                tokenUsage = nextUsage;
+
+                const responseId = stringField(payload, "response_id");
+                const nativeTurnId = stringField(payload, "turn_id");
+                if (nativeTurnId) nativeLogicalTurnIds.add(nativeTurnId);
+                const owner = responseId ? responseOwners.get(responseId) : undefined;
+                let responseOwner = owner;
+                if (!responseOwner) {
+                    let responseSeq = seq;
+                    if (responseId) {
+                        const priorResponse = nativeResponseBySeq.get(responseSeq);
+                        // A native response can arrive without another
+                        // response_item. Keep both identities: turn_token_usage
+                        // has one row per seq, so reserve a private sequence for
+                        // the second response instead of overwriting it.
+                        if (priorResponse && priorResponse !== responseId) {
+                            responseSeq = nextSyntheticNativeUsageSeq;
+                            nextSyntheticNativeUsageSeq -= 1;
+                            // turn_token_usage.turn must resolve to a real
+                            // normalized turn. This explicit response anchor
+                            // preserves the second native response when Codex
+                            // emits no intervening response_item.
+                            const role = "assistant";
+                            const messageKind = "assistant";
+                            turns.push({
+                                session: session.id,
+                                seq: responseSeq,
+                                ts,
+                                role,
+                                message_kind: messageKind,
+                                intent_kind: classifyTurnIntent({
+                                    role,
+                                    messageKind,
+                                    source: "codex",
+                                    text: null,
+                                }),
+                                text: null,
+                                text_excerpt: null,
+                                has_tool_use: false,
+                            });
+                        }
+                        nativeResponseBySeq.set(responseSeq, responseId);
+                    }
+                    responseOwner = { seq: responseSeq, model: concreteCodexModel(session) };
+                    if (responseId) responseOwners.set(responseId, responseOwner);
+                }
+                const turnUsage = codexNativeTurnTokenUsage(
+                    payload,
+                    ts,
+                    session.id,
+                    responseOwner.seq,
+                    responseOwner.model,
+                );
+                if (turnUsage) {
+                    const nativeTurnUsage = responseId ? { ...turnUsage, responseId } : turnUsage;
+                    const previousIndex = responseId
+                        ? turnTokenUsages.findIndex((row) => row.responseId === responseId)
+                        : -1;
+                    if (previousIndex >= 0) turnTokenUsages[previousIndex] = nativeTurnUsage;
+                    else turnTokenUsages.push(nativeTurnUsage);
                 }
                 return;
             }
@@ -991,6 +1142,21 @@ function createCodexExtractor(
             }
         },
         finish(): CodexExtract | null {
+            // Event token_count has no response identity. Defer it until the
+            // file ends, then keep only event rows from logical turns without
+            // a native record. Native and event records can be separated by
+            // response items and stream batches, so sequence cannot join them.
+            if (!nativeUsageSeen) {
+                turnTokenUsages.push(...legacyTurnTokenUsages.map((row) => row.usage));
+                tokenUsage = legacyTokenUsage;
+            } else {
+                turnTokenUsages.push(...legacyTurnTokenUsages
+                    .filter((row) => row.turnId !== null && !nativeLogicalTurnIds.has(row.turnId))
+                    .map((row) => row.usage));
+                if (legacyTurnTokenUsages.some((row) => row.turnId === null)) {
+                    warnings.push("Codex token_count fallback omitted because its logical turn id is missing in a native transcript");
+                }
+            }
             const remaining = drain(true);
             if (!session) return null;
             return {
@@ -1255,7 +1421,7 @@ const writeCodexTokenUsage = (
             modelKey: usage.model,
             promptTokens: usage.promptTokens,
             completionTokens: usage.completionTokens,
-            cacheCreationInputTokens: null,
+            cacheCreationInputTokens: usage.cacheCreationInputTokens,
             cacheReadInputTokens: usage.cacheReadInputTokens,
             estimatedTokens: usage.estimatedTokens,
             pricingCatalog,
@@ -1269,12 +1435,14 @@ const writeCodexTokenUsage = (
             const covered = {
                 promptTokens: sum((row) => row.promptTokens),
                 completionTokens: sum((row) => row.completionTokens),
+                cacheCreationInputTokens: sum((row) => row.cacheCreationInputTokens),
                 cacheReadInputTokens: sum((row) => row.cacheReadInputTokens),
                 estimatedTokens: sum((row) => row.estimatedTokens),
             };
             const knownTotals = [
                 [usage.promptTokens, covered.promptTokens],
                 [usage.completionTokens, covered.completionTokens],
+                [usage.cacheCreationInputTokens, covered.cacheCreationInputTokens],
                 [usage.cacheReadInputTokens, covered.cacheReadInputTokens],
                 [usage.estimatedTokens, covered.estimatedTokens],
             ] as const;
@@ -1293,7 +1461,9 @@ const writeCodexTokenUsage = (
                 completionTokens: usage.completionTokens === null
                     ? null
                     : usage.completionTokens - covered.completionTokens,
-                cacheCreationInputTokens: null,
+                cacheCreationInputTokens: usage.cacheCreationInputTokens === null
+                    ? null
+                    : usage.cacheCreationInputTokens - covered.cacheCreationInputTokens,
                 cacheReadInputTokens: usage.cacheReadInputTokens === null
                     ? null
                     : usage.cacheReadInputTokens - covered.cacheReadInputTokens,
@@ -1312,7 +1482,7 @@ const writeCodexTokenUsage = (
             model: usage.model,
             prompt_tokens: usage.promptTokens,
             completion_tokens: usage.completionTokens,
-            cache_creation_input_tokens: null,
+            cache_creation_input_tokens: usage.cacheCreationInputTokens,
             cache_read_input_tokens: usage.cacheReadInputTokens,
             reasoning_output_tokens: usage.reasoningOutputTokens,
             estimated_tokens: usage.estimatedTokens,
@@ -1326,9 +1496,9 @@ const writeCodexTokenUsage = (
             estimated_cost_usd: cost.totalUsd,
             pricing_source: cost.pricingSource,
             labels: jsonParam(tokenQualityLabels({
-                source: "codex_token_count",
+                source: usage.usageSource,
                 tokenSourceQuality: "explicit",
-                tokenSourceDetail: "codex_token_count.total_token_usage",
+                tokenSourceDetail: usage.tokenSourceDetail,
                 model: usage.model,
                 modelSourceDetail: usage.model ? "codex_session.model_provider" : "missing_codex_model_provider",
             })),
@@ -1668,6 +1838,7 @@ export const ingestCodex = Effect.fn("codex.ingest")(
                     }));
 
                 let providerEventsCleared = false;
+                let tokenUsageCleared = false;
                 const writeBatch = (batch: MutableCodexExtract) =>
                     Effect.gen(function* () {
                         yield* Effect.forEach(
@@ -1683,6 +1854,20 @@ export const ingestCodex = Effect.fn("codex.ingest")(
                         if (!sessionUpserted) {
                             yield* upsertSession(batch.session, null);
                             sessionUpserted = true;
+                        }
+                        // Usage rows are spooled. Clear Codex-owned rows before
+                        // the first append, or an old token_count turn can remain
+                        // after a native-record re-ingest no longer emits it.
+                        if (!tokenUsageCleared) {
+                            yield* write.exec(
+                                "DELETE FROM turn_token_usage WHERE session = ? AND usage_source LIKE 'codex_token_%'",
+                                [batch.session.id],
+                            );
+                            yield* write.exec(
+                                "DELETE FROM session_token_usage WHERE session = ? AND source IN ('codex', 'codex-subagent')",
+                                [batch.session.id],
+                            );
+                            tokenUsageCleared = true;
                         }
                         // Clear pre-existing agent_event rows once, on the first
                         // batch for this session. Subsequent streaming batches must

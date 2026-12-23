@@ -1570,6 +1570,172 @@ describe("claude token usage", () => {
         expect(u.model).toBe("claude-opus-4-8");
     });
 
+    test("uses only the final usage update for each native message id", () => {
+        const usage = (input: number, output: number) => ({
+            input_tokens: input,
+            output_tokens: output,
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: 0,
+        });
+        const lines = [
+            JSON.stringify({
+                type: "assistant",
+                uuid: "a1-thinking",
+                timestamp: "2026-06-01T10:00:01.000Z",
+                message: {
+                    id: "msg-repeated",
+                    role: "assistant",
+                    model: "claude-opus-4-8",
+                    content: [{ type: "thinking", thinking: "" }],
+                    usage: usage(100, 10),
+                },
+            }),
+            JSON.stringify({
+                type: "assistant",
+                uuid: "a1-tool",
+                timestamp: "2026-06-01T10:00:02.000Z",
+                message: {
+                    id: "msg-repeated",
+                    role: "assistant",
+                    model: "claude-opus-4-8",
+                    content: [{ type: "tool_use", id: "tool-1", name: "Bash", input: { command: "true" } }],
+                    usage: usage(120, 12),
+                },
+            }),
+            JSON.stringify({
+                type: "assistant",
+                uuid: "a2",
+                timestamp: "2026-06-01T10:00:03.000Z",
+                message: {
+                    id: "msg-distinct",
+                    role: "assistant",
+                    model: "claude-sonnet-4-5",
+                    content: "done",
+                    usage: usage(120, 12),
+                },
+            }),
+            JSON.stringify({
+                type: "assistant",
+                uuid: "a3",
+                timestamp: "2026-06-01T10:00:04.000Z",
+                message: {
+                    role: "assistant",
+                    model: "claude-opus-4-8",
+                    content: "legacy",
+                    usage: usage(10, 1),
+                },
+            }),
+        ];
+
+        const extracted = __testExtractClaudeJsonlLines(lines, "-tmp", "cl-dedup");
+        const session = extracted!.tokenUsage!;
+
+        expect(extracted!.turns).toHaveLength(4);
+        expect(extracted!.toolCalls).toHaveLength(1);
+        // The final msg-repeated update replaces its first usage. A distinct
+        // message with identical usage counts separately. A missing native id
+        // keeps the legacy one-row-per-entry behavior.
+        expect(session.promptTokens).toBe(250);
+        expect(session.completionTokens).toBe(25);
+        expect(session.estimatedTokens).toBe(275);
+        expect(extracted!.turnTokenUsages).toHaveLength(3);
+        expect(extracted!.turnTokenUsages.map((row) => ({
+            seq: row.seq,
+            model: row.model,
+            estimatedTokens: row.estimatedTokens,
+        }))).toEqual([
+            { seq: 2, model: "claude-opus-4-8", estimatedTokens: 132 },
+            { seq: 3, model: "claude-sonnet-4-5", estimatedTokens: 132 },
+            { seq: 4, model: "claude-opus-4-8", estimatedTokens: 11 },
+        ]);
+        expect(extracted!.turnTokenUsages.reduce((total, row) => total + row.estimatedTokens, 0))
+            .toBe(session.estimatedTokens);
+    });
+
+    test("re-ingest removes stale Claude transcript turn usage before it writes final message usage", async () => {
+        const extracted = __testExtractClaudeJsonlLines([
+            JSON.stringify({
+                type: "assistant",
+                timestamp: "2026-06-01T10:00:01.000Z",
+                message: {
+                    id: "msg-repeated",
+                    role: "assistant",
+                    model: "claude-opus-4-8",
+                    content: "first block",
+                    usage: { input_tokens: 100, output_tokens: 10 },
+                },
+            }),
+            JSON.stringify({
+                type: "assistant",
+                timestamp: "2026-06-01T10:00:02.000Z",
+                message: {
+                    id: "msg-repeated",
+                    role: "assistant",
+                    model: "claude-opus-4-8",
+                    content: "final block",
+                    usage: { input_tokens: 120, output_tokens: 12 },
+                },
+            }),
+        ], "-tmp", "cl-reingest");
+        const rows = new Map<string, Map<string, Record<string, unknown>>>([
+            ["turn_token_usage", new Map([
+                [turnRecordKey("cl-reingest", 1), {
+                    id: turnRecordKey("cl-reingest", 1),
+                    session: "cl-reingest",
+                    source: "claude",
+                    usage_source: "claude_transcript.message_usage",
+                }],
+                ["otel:cl-reingest", {
+                    id: "otel:cl-reingest",
+                    session: "cl-reingest",
+                    source: "otel",
+                    usage_source: "otel.metric",
+                }],
+            ])],
+        ]);
+        const operations: string[] = [];
+        const write = {
+            put: (table: string, row: Record<string, unknown>) => Effect.sync(() => {
+                operations.push(`put:${table}`);
+                const tableRows = rows.get(table) ?? new Map<string, Record<string, unknown>>();
+                rows.set(table, tableRows);
+                tableRows.set(row.id as string, row);
+            }),
+            putMany: (table: string, newRows: Record<string, unknown>[]) => Effect.sync(() => {
+                operations.push(`putMany:${table}`);
+                const tableRows = rows.get(table) ?? new Map<string, Record<string, unknown>>();
+                rows.set(table, tableRows);
+                for (const row of newRows) tableRows.set(row.id as string, row);
+            }),
+            exec: (sql: string, params: readonly unknown[]) => Effect.sync(() => {
+                operations.push("delete");
+                expect(sql).toContain("DELETE FROM turn_token_usage");
+                const [session, source, usageSource] = params;
+                for (const [id, row] of rows.get("turn_token_usage") ?? []) {
+                    if (
+                        row.session === session &&
+                        row.source === source &&
+                        row.usage_source === usageSource
+                    ) rows.get("turn_token_usage")!.delete(id);
+                }
+            }),
+        };
+
+        await Effect.runPromise(__testWriteClaudeTokenUsageRows(
+            write as never,
+            extracted!,
+            "claude",
+            builtInPricingCatalog(),
+            new Set<string>(),
+        ));
+
+        const turnRows = rows.get("turn_token_usage")!;
+        expect(operations[0]).toBe("delete");
+        expect(turnRows.has(turnRecordKey("cl-reingest", 1))).toBe(false);
+        expect(turnRows.get(turnRecordKey("cl-reingest", 2))?.estimated_tokens).toBe(132);
+        expect(turnRows.get("otel:cl-reingest")).toMatchObject({ source: "otel", usage_source: "otel.metric" });
+    });
+
     test("a trailing <synthetic> entry does not clobber the session's real model or its own turn row", () => {
         // Claude Code emits assistant entries with model "<synthetic>" for
         // harness-generated messages (no API call). Model attribution is
@@ -1877,6 +2043,7 @@ describe("claude token usage", () => {
             putMany: (table: string, rows: Record<string, unknown>[]) => Effect.sync(() => {
                 written.set(table, [...(written.get(table) ?? []), ...rows]);
             }),
+            exec: () => Effect.void,
         };
 
         await Effect.runPromise(__testWriteClaudeTokenUsageRows(
@@ -1920,6 +2087,7 @@ describe("claude token usage", () => {
             putMany: (table: string, rows: Record<string, unknown>[]) => Effect.sync(() => {
                 written.set(table, [...(written.get(table) ?? []), ...rows]);
             }),
+            exec: () => Effect.void,
         };
 
         await Effect.runPromise(__testWriteClaudeTokenUsageRows(

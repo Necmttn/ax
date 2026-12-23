@@ -33,6 +33,8 @@ describe("fetchCostModels", () => {
         expect(result.rows[0]!.cost_usd).toBe(5.0);
         expect(result.rows[1]!.model).toBe("gpt-5.5");
         expect(result.total_cost_usd).toBeCloseTo(7.0);
+        expect(result.window).toBeUndefined();
+        expect(result.countUnit).toBeUndefined();
     });
 
     test("maps null model to (unattributed)", async () => {
@@ -91,6 +93,31 @@ describe("fetchCostModels", () => {
         expect(captured[0]).toContain("count(estimated_cost_usd) AS priced_rows");
         expect(captured[0]).toContain("estimated_cost_usd IS NULL) AS unpriced_rows");
         expect(captured[0]).toContain("ORDER BY cost_usd DESC");
+    });
+
+    test("uses turn usage and a half-open fixed window when requested", async () => {
+        const { layer, captured } = makeTestCacheRead({ routes: { "FROM turn_token_usage": [] } });
+        await runWithCache(layer, fetchCostModels({
+            sinceDays: 14,
+            eventWindow: {
+                from: "2026-09-06T16:00:00.000Z",
+                to: "2026-09-16T09:15:49.885969Z",
+            },
+        }));
+
+        expect(captured[0]).toContain("FROM turn_token_usage");
+        expect(captured[0]).toContain("ts >= ?");
+        expect(captured[0]).toContain("ts < ?");
+        expect(captured[0]).not.toContain("CURRENT_TIMESTAMP");
+        const eventResult = await runWithCache(layer, fetchCostModels({
+            sinceDays: 14,
+            eventWindow: { from: "2026-09-06T16:00:00.000Z", to: "2026-09-16T09:15:49.885969Z" },
+        }));
+        expect(eventResult).toMatchObject({
+            scope: "turn_token_usage",
+            countUnit: "turns",
+            window: { from: "2026-09-06T16:00:00.000Z", to: "2026-09-16T09:15:49.885969Z", boundary: "[from,to)" },
+        });
     });
 });
 
@@ -423,6 +450,34 @@ describe("fetchCostSplit", () => {
         expect(captured[0]).toContain("count(estimated_cost_usd) AS priced_rows");
         expect(captured[0]).toContain("estimated_cost_usd IS NULL) AS unpriced_rows");
     });
+
+    test("uses turn usage and a half-open fixed window when requested", async () => {
+        const { layer, captured } = makeTestCacheRead({
+            routes: { "FROM turn_token_usage": [], "FROM has_content": [] },
+        });
+        await runWithCache(layer, fetchCostSplit({
+            sinceDays: 14,
+            eventWindow: {
+                from: "2026-09-06T16:00:00.000Z",
+                to: "2026-09-16T09:15:49.885969Z",
+            },
+        }));
+
+        expect(captured[0]).toContain("FROM turn_token_usage");
+        expect(captured[0]).toContain("ts >= ?");
+        expect(captured[0]).toContain("ts < ?");
+        expect(captured[0]).not.toContain("CURRENT_TIMESTAMP");
+        const eventResult = await runWithCache(layer, fetchCostSplit({
+            sinceDays: 14,
+            eventWindow: { from: "2026-09-06T16:00:00.000Z", to: "2026-09-16T09:15:49.885969Z" },
+        }));
+        expect(eventResult).toMatchObject({
+            scope: "turn_token_usage",
+            countUnit: "turns",
+            window: { from: "2026-09-06T16:00:00.000Z", to: "2026-09-16T09:15:49.885969Z", boundary: "[from,to)" },
+        });
+        expect(eventResult.contentTypes).toBeUndefined();
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -586,10 +641,10 @@ describe("fetchCostSplit - contentTypes dimension", () => {
 
         expect(result.contentTypes).toBeDefined();
         // rows are sorted by estTokens desc; code (400 bytes) > docs (200 bytes)
-        expect(result.contentTypes.rows).toHaveLength(2);
-        expect(result.contentTypes.rows[0]!.category).toBe("code");
-        expect(result.contentTypes.rows[1]!.category).toBe("docs");
-        expect(result.contentTypes.totals.bytes).toBe(600);
+        expect(result.contentTypes!.rows).toHaveLength(2);
+        expect(result.contentTypes!.rows[0]!.category).toBe("code");
+        expect(result.contentTypes!.rows[1]!.category).toBe("docs");
+        expect(result.contentTypes!.totals.bytes).toBe(600);
     });
 
     test("contentTypes is empty breakdown when no content edges exist", async () => {
@@ -605,8 +660,8 @@ describe("fetchCostSplit - contentTypes dimension", () => {
         });
         const result = await runWithCache(layer, fetchCostSplit({ sinceDays: 14 }));
 
-        expect(result.contentTypes.rows).toHaveLength(0);
-        expect(result.contentTypes.totals.bytes).toBe(0);
+        expect(result.contentTypes!.rows).toHaveLength(0);
+        expect(result.contentTypes!.totals.bytes).toBe(0);
     });
 });
 
