@@ -285,7 +285,7 @@ describe("effect cli", () => {
             .find((c) => c.name === "context");
         expect(context).toBeDefined();
         const subNames = context!.subcommands.flatMap((g) => g.commands.map((c) => c.name));
-        expect(subNames).toEqual(expect.arrayContaining(["file"]));
+        expect(subNames).toEqual(expect.arrayContaining(["file", "memory"]));
         // Ported to the v2 cache runtime. `DB_COMMANDS` is what decides whether
         // AppLayer (and its database connect) is built, so a ported command
         // MUST be absent from it - same acceptance shape as `recall` below.
