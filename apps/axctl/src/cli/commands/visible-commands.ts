@@ -26,6 +26,7 @@ export const VISIBLE_COMMANDS: readonly string[] = [
     "memory",
     "quota",
     "dojo",
+    "agent-actions",
     "profile",
     "dispatches",
     "routing",

@@ -23,6 +23,13 @@ docs/superpowers/specs/2026-06-13-ax-dojo-design.md (in the Necmttn/ax repo).
 
 ## The lap
 
+0. Drain explicit browser requests first: run
+   `ax agent-actions next --claim --json`. If it returns an action, append the
+   action id/title to the scratch notes, follow the action's `prompt` exactly,
+   then mark it with `ax agent-actions complete <id>` on success or
+   `ax agent-actions complete <id> --status=failed --note=<why>` on failure.
+   After completing or failing it, start the next lap from step 0. These are
+   user-clicked Studio requests, so they outrank agenda items.
 1. `ax dojo agenda --json` -> agenda.
 2. STOP conditions (write the report, then stop):
    - `budget.has_surplus` is false

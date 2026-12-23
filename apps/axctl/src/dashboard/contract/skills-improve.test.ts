@@ -1,4 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Effect, Layer } from "effect";
 import { SurrealClient } from "@ax/lib/db";
 import { isContractRequest, makeContractWebHandler, type ContractWebHandler } from "./web-handler.ts";
@@ -35,6 +38,7 @@ describe("isContractRequest - skills/improve/live routing", () => {
         expect(isContractRequest("POST", "/api/skills/decide-bulk")).toBe(true);
         expect(isContractRequest("GET", "/api/improve")).toBe(true);
         expect(isContractRequest("GET", "/api/improve/analyze-brief")).toBe(true);
+        expect(isContractRequest("POST", "/api/agent-actions")).toBe(true);
         expect(isContractRequest("GET", "/api/wrapped/generate-brief")).toBe(true);
         expect(isContractRequest("GET", "/api/improve/some-sig/impact")).toBe(true);
         expect(isContractRequest("POST", "/api/ingest")).toBe(true);
@@ -112,6 +116,31 @@ describe("improve handlers", () => {
         expect(res.status).toBe(200);
         const body = await res.json() as { proposals: Array<{ id: string }> };
         expect(body.proposals[0]?.id).toBe("proposal:p1");
+    });
+
+    test("agent action enqueue writes a pending studio request", async () => {
+        const previous = process.env.AX_AGENT_ACTIONS_DIR;
+        process.env.AX_AGENT_ACTIONS_DIR = mkdtempSync(join(tmpdir(), "ax-agent-actions-http-"));
+        try {
+            const { handler } = make();
+            const res = await handler(req("POST", "/api/agent-actions", {
+                kind: "implement_proposal",
+                sig: "skill__abc",
+                title: "Fix broad reruns",
+            }));
+            expect(res.status).toBe(200);
+            const body = await res.json() as {
+                action: { id: string; status: string; source: string; proposal_sig: string };
+                deduped: boolean;
+            };
+            expect(body.deduped).toBe(false);
+            expect(body.action.status).toBe("pending");
+            expect(body.action.source).toBe("studio");
+            expect(body.action.proposal_sig).toBe("skill__abc");
+        } finally {
+            if (previous === undefined) delete process.env.AX_AGENT_ACTIONS_DIR;
+            else process.env.AX_AGENT_ACTIONS_DIR = previous;
+        }
     });
 });
 

@@ -67,6 +67,7 @@ describe("contract system group", () => {
         expect(body.version).toBe(AX_VERSION);
         expect(body.api_version).toBe(API_VERSION);
         expect(body.capabilities).toContain("sessions");
+        expect(body.capabilities).toContain("agent-actions");
         expect(body.live_ingest).toBe(true);
         expect(body.otlp_receiver).toBe(true);
     });

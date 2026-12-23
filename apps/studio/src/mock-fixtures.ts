@@ -9,6 +9,7 @@
  */
 
 import type {
+    AgentActionEnqueueResponse,
     EpisodeTimelinePayload,
     GraphExplorerPayload,
     ImprovePayload,
@@ -390,6 +391,26 @@ export async function mockFetch<T>(input: RequestInfo, init?: RequestInit): Prom
 
     // Improve
     if (path === "/api/improve") return IMPROVE as unknown as T;
+    if (path === "/api/agent-actions" && method === "POST") {
+        const body = init?.body
+            ? (JSON.parse(init.body as string) as { sig?: string; title?: string | null })
+            : {};
+        const sig = body.sig ?? "skill__mock";
+        return {
+            action: {
+                id: "implement_proposal-mock",
+                kind: "implement_proposal",
+                status: "pending",
+                created_at: NOW,
+                updated_at: NOW,
+                source: "studio",
+                title: body.title ?? `Apply proposal ${sig}`,
+                prompt: `A Studio user asked you to apply improve proposal ${sig}.`,
+                proposal_sig: sig,
+            },
+            deduped: false,
+        } satisfies AgentActionEnqueueResponse as unknown as T;
+    }
     if (/^\/api\/improve\/[^/]+\/(accept|reject|verdict)$/.test(path) && method === "POST") {
         return { status: "accepted", message: "(mock) state not persisted in studio preview" } as unknown as T;
     }

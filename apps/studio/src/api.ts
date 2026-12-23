@@ -1,5 +1,6 @@
 import type {
     ImpactEstimate,
+    AgentActionEnqueueResponse,
     EpisodeTimelinePayload,
     GraphExplorerMode,
     GraphExplorerPayload,
@@ -560,6 +561,19 @@ export const api = {
     improveImpact: (sig: string): Promise<{ sig: string; impact: ImpactEstimate }> =>
         viaContractUnknown(`/api/improve/${encodeURIComponent(sig)}/impact`, (c) =>
             c.improve.improveImpact({ params: { sig } })),
+
+    agentActionImplementProposal: (
+        sig: string,
+        title?: string | null,
+    ): Promise<AgentActionEnqueueResponse> =>
+        viaContract("/api/agent-actions", (c) =>
+            c.improve.enqueueAgentAction({
+                payload: {
+                    kind: "implement_proposal",
+                    sig,
+                    title: title ?? null,
+                },
+            }), { method: "POST" }),
 
     wrappedGenerateBrief: (): Promise<{ brief: string }> =>
         viaContractUnknown("/api/wrapped/generate-brief", (c) => c.insights.wrappedGenerateBrief()),

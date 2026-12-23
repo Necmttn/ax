@@ -887,6 +887,28 @@ export const SkillsGroup = HttpApiGroup.make("skills")
  * proposal actions. Action results carry a status string the daemon maps
  * to HTTP (ok -> 200 body, otherwise the matching error class).
  */
+export const AgentActionDto = Schema.Struct({
+    id: Schema.String,
+    kind: Schema.Literal("implement_proposal"),
+    status: Schema.Literals(["pending", "claimed", "done", "failed"]),
+    created_at: Schema.String,
+    updated_at: Schema.String,
+    claimed_at: Schema.optionalKey(Schema.String),
+    completed_at: Schema.optionalKey(Schema.String),
+    source: Schema.Literals(["studio", "cli"]),
+    title: Schema.String,
+    prompt: Schema.String,
+    proposal_sig: Schema.optionalKey(Schema.String),
+    note: Schema.optionalKey(Schema.String),
+});
+export type AgentActionDto = typeof AgentActionDto.Type;
+
+export const AgentActionEnqueueResponse = Schema.Struct({
+    action: AgentActionDto,
+    deduped: Schema.Boolean,
+});
+export type AgentActionEnqueueResponse = typeof AgentActionEnqueueResponse.Type;
+
 export const ImproveGroup = HttpApiGroup.make("improve")
     .add(
         HttpApiEndpoint.get("improveList", "/api/improve", {
@@ -905,6 +927,15 @@ export const ImproveGroup = HttpApiGroup.make("improve")
             params: { sig: Schema.String },
             success: Schema.Unknown,
             error: [NotFoundError, InternalError],
+        }),
+        HttpApiEndpoint.post("enqueueAgentAction", "/api/agent-actions", {
+            payload: Schema.Struct({
+                kind: Schema.Literal("implement_proposal"),
+                sig: Schema.String,
+                title: Schema.optionalKey(Schema.NullOr(Schema.String)),
+            }),
+            success: AgentActionEnqueueResponse,
+            error: InternalError,
         }),
         HttpApiEndpoint.post("improveAction", "/api/improve/:sig/:action", {
             params: {

@@ -82,6 +82,7 @@ const CONTRACT_ROUTES: ReadonlySet<string> = new Set([
     "GET /api/improve",
     "GET /api/next-actions",
     "GET /api/improve/analyze-brief",
+    "POST /api/agent-actions",
     // usage
     "GET /api/usage",
     // live (SSE /api/events + binary /api/image stay raw legacy routes)

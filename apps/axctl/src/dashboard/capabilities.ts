@@ -27,6 +27,7 @@ export const baseApiCapabilities = [
     "improve",     // /api/improve + accept/reject/verdict
     "next-actions", // /api/next-actions ranked action cards + agent briefs
     "improve-analyze", // GET /api/improve/analyze-brief - deep-analysis brief for agents
+    "agent-actions", // POST /api/agent-actions -> local Studio-to-agent queue receipts
     "wrapped-generate", // GET /api/wrapped/generate-brief + agent card deck on /api/wrapped
     "improve-impact", // GET /api/improve/:sig/impact - projected impact per proposal
     "events",      // /api/events (SSE)

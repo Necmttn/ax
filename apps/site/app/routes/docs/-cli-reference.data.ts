@@ -392,6 +392,31 @@ fed to the ax:dojo skill loop`,
         ],
       },
       {
+        name: "agent-actions",
+        sub: ["list", "next", "complete", "enqueue"],
+        job: "Local Studio-to-agent queue: the browser requests work, an agent claims and executes it.",
+        signature: "ax agent-actions list|next --claim|complete <id>|enqueue --sig=<proposal>",
+        flags: [
+          { flag: "--status=pending|claimed|done|failed|all", desc: "(list) filter queued action receipts" },
+          { flag: "--claim", desc: "(next) move the oldest pending request to claimed" },
+          { flag: "--note=<text>", desc: "(complete) attach a completion or failure note" },
+        ],
+        receipt: `$ ax agent-actions next --claim
+implement_proposal-8cb5f12604ab  claimed  Triage repeated test failures
+
+kind: implement_proposal
+proposal: skill__f863a3d48f6ee771
+
+A Studio user asked you to apply improve proposal skill__f863a3d48f6ee771.
+
+complete: ax agent-actions complete implement_proposal-8cb5f12604ab`,
+        detail: [
+          "Studio posts /api/agent-actions when you click Ask agent to apply on a proposal; the daemon writes a JSON receipt under ~/.ax/agent-actions/.",
+          "The queue is pull-based and local: an agent loop drains it with ax agent-actions next --claim, runs the normal ax improve show/accept/lint workflow, then marks the receipt done or failed.",
+          "Pending and claimed requests for the same proposal dedupe; completed receipts stay as history.",
+        ],
+      },
+      {
         name: "wrapped",
         sub: ["generate", "publish"],
         job: "Agent-authored Wrapped recap cards for the dashboard landing.",

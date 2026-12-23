@@ -2957,6 +2957,30 @@ td.skill-cell .description {
     to { transform: translateX(0); }
 }
 .proposal-drawer-close { margin-bottom: 10px; }
+.agent-action-notice {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--green) 36%, var(--line));
+    border-left: 4px solid var(--green);
+    background: color-mix(in srgb, var(--green) 6%, var(--panel));
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+}
+.agent-action-notice.is-error {
+    border-color: color-mix(in srgb, var(--red) 42%, var(--line));
+    border-left-color: var(--red);
+    background: color-mix(in srgb, var(--red) 6%, var(--panel));
+}
+.agent-action-notice strong {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.agent-action-notice code {
+    overflow-wrap: anywhere;
+}
 
 /* ---- experiments section (past bets, measured) ---- */
 .experiments-section { margin-top: 28px; }

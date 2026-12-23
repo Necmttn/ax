@@ -45,6 +45,8 @@ export type {
     SkillTriageResponse,
     SkillDetailPayload,
     SkillSourcePayload,
+    AgentActionDto,
+    AgentActionEnqueueResponse,
 } from "./api-contract.ts";
 
 export type TriageDecision = "keep" | "archive" | "review";

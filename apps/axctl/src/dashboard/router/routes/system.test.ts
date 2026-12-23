@@ -31,5 +31,6 @@ describe("systemRoutes", () => {
         expect(body.live_ingest).toBe(false);
         expect(body.otlp_receiver).toBe(true);
         expect(body.capabilities).toContain("ingest");
+        expect(body.capabilities).toContain("agent-actions");
     });
 });

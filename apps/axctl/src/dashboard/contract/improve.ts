@@ -21,6 +21,7 @@ import { fetchImproveProposals } from "../improve-proposals.ts";
 import { fetchNextActionsCached, invalidateNextActionsCache } from "../read-caches.ts";
 import { renderAnalyzeBrief } from "../../improve/analyze-brief.ts";
 import { estimateImpactCached } from "../../improve/impact.ts";
+import { enqueueAgentAction } from "../../agent-actions/queue.ts";
 import { asJsonValue, internal, orInternal } from "./common.ts";
 
 interface ImproveActionResult { readonly status: string; readonly message?: string }
@@ -69,6 +70,15 @@ export const ImproveGroupLive = HttpApiBuilder.group(AxApi, "improve", (handlers
             Effect.sync(() => ({
                 brief: renderAnalyzeBrief({ date: new Date().toISOString().slice(0, 10) }),
             })))
+        .handle("enqueueAgentAction", ({ payload }) =>
+            Effect.tryPromise(() =>
+                enqueueAgentAction({
+                    kind: payload.kind,
+                    source: "studio",
+                    proposalSig: payload.sig,
+                    title: payload.title ?? null,
+                })
+            ).pipe(Effect.mapError(internal)))
         .handle("improveAction", ({ params, payload }) =>
             Effect.gen(function* () {
                 if (params.action !== "accept" && params.action !== "reject" && params.action !== "verdict") {

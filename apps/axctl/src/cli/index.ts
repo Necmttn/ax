@@ -19,6 +19,7 @@ import { costCommand, axCostRuntime } from "./commands/ax-cost.ts";
 import { memoryCommand, axMemoryRuntime } from "./commands/ax-memory.ts";
 import { quotaCommand, quotaRuntime } from "./commands/quota.ts";
 import { dojoCommand, dojoRuntime } from "./commands/dojo.ts";
+import { agentActionsCommand, agentActionsRuntime } from "./commands/agent-actions.ts";
 import { profileCommand, axProfileRuntime } from "./commands/profile.ts";
 import { dispatchesRootCommand, axDispatchesRuntime } from "./commands/ax-dispatches.ts";
 import { routingRootCommand, axRoutingRuntime } from "./commands/ax-routing.ts";
@@ -89,6 +90,7 @@ export const RUNTIME_BY_COMMAND: RuntimeManifest = {
     ...axMemoryRuntime,
     ...quotaRuntime,
     ...dojoRuntime,
+    ...agentActionsRuntime,
     ...axProfileRuntime,
     ...axDispatchesRuntime,
     ...axRoutingRuntime,
@@ -136,6 +138,7 @@ const registeredCommands: ReadonlyArray<Command.Command.Any> = [
     memoryCommand,
     quotaCommand,
     dojoCommand,
+    agentActionsCommand,
     profileCommand,
     dispatchesRootCommand,
     routingRootCommand,

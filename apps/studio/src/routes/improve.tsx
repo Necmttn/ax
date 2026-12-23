@@ -43,6 +43,13 @@ const score = (p: ProposalDto) =>
     // agent-origin tiebreak above mined at equal confidence x frequency
     ((p.origin ?? "mined") === "agent" ? 0.5 : 0);
 
+export type AgentActionUiState = {
+    readonly sig: string;
+    readonly status: "pending" | "queued" | "error";
+    readonly message: string;
+    readonly actionId?: string;
+};
+
 export function ImproveRoute() {
     const queryClient = useQueryClient();
     const [formFilter, setFormFilter] = useState<ProposalForm | "all">("all");
@@ -53,6 +60,7 @@ export function ImproveRoute() {
     const [rejectReason, setRejectReason] = useState<string>("");
     const [actionError, setActionError] = useState<string | null>(null);
     const [actionInfo, setActionInfo] = useState<string | null>(null);
+    const [agentActionState, setAgentActionState] = useState<AgentActionUiState | null>(null);
 
     const query = useQuery({
         queryKey: ["improve"],
@@ -124,6 +132,45 @@ export function ImproveRoute() {
         onError: (err: Error) => { setActionError(err.message); setActionInfo(null); },
     });
 
+    const agentActionMutation = useMutation({
+        mutationFn: ({ sig, title }: { sig: string; title: string }) =>
+            api.agentActionImplementProposal(sig, title),
+        onMutate: ({ sig }) => {
+            setAgentActionState({
+                sig,
+                status: "pending",
+                message: "Queueing agent action...",
+            });
+            setActionError(null);
+        },
+        onSuccess: (res) => {
+            const verb = res.deduped ? "already queued" : "queued";
+            const message = `agent action ${verb}: ${res.action.id}`;
+            setAgentActionState({
+                sig: res.action.proposal_sig ?? "",
+                status: "queued",
+                message,
+                actionId: res.action.id,
+            });
+            setActionInfo(`${message} -> ax agent-actions next --claim`);
+            setActionError(null);
+        },
+        onError: (err: Error, vars) => {
+            setAgentActionState({
+                sig: vars?.sig ?? "",
+                status: "error",
+                message: err.message,
+            });
+            setActionError(err.message);
+            setActionInfo(null);
+        },
+    });
+
+    const anyPending = acceptMutation.isPending ||
+        rejectMutation.isPending ||
+        verdictMutation.isPending ||
+        agentActionMutation.isPending;
+
     return (
         <section className="panel improve-route">
             <header className="improve-lead">
@@ -144,7 +191,7 @@ export function ImproveRoute() {
             <NextActionsPanel handlers={{
                 onReview: (sig) => setSelectedSig(sig),
                 onVerdict: (sig, v) => verdictMutation.mutate({ sig, verdict: v }),
-                pending: acceptMutation.isPending || rejectMutation.isPending || verdictMutation.isPending,
+                pending: anyPending,
             }} />
 
             {query.error ? <div className="error">Error: {String(query.error)}</div> : null}
@@ -172,9 +219,19 @@ export function ImproveRoute() {
                             rejectReason={rejectReason}
                             onRejectReason={setRejectReason}
                             onAccept={() => acceptMutation.mutate(selected.dedupe_sig)}
+                            onSendToAgent={() =>
+                                agentActionMutation.mutate({
+                                    sig: selected.dedupe_sig,
+                                    title: selected.title,
+                                })}
                             onReject={() => rejectMutation.mutate({ sig: selected.dedupe_sig, reason: rejectReason || null })}
                             onSetVerdict={(verdict) => verdictMutation.mutate({ sig: selected.dedupe_sig, verdict })}
-                            pending={acceptMutation.isPending || rejectMutation.isPending || verdictMutation.isPending}
+                            pending={anyPending}
+                            agentActionState={
+                                agentActionState?.sig === selected.dedupe_sig
+                                    ? agentActionState
+                                    : null
+                            }
                         />
                     </aside>
                 </>,
@@ -296,9 +353,11 @@ interface ProposalDetailProps {
     readonly rejectReason: string;
     readonly onRejectReason: (v: string) => void;
     readonly onAccept: () => void;
+    readonly onSendToAgent: () => void;
     readonly onReject: () => void;
     readonly onSetVerdict: (verdict: string) => void;
     readonly pending: boolean;
+    readonly agentActionState: AgentActionUiState | null;
 }
 
 const hasPayload = (p: ProposalDto): boolean =>
@@ -310,17 +369,21 @@ const hasPayload = (p: ProposalDto): boolean =>
         (p.form === "automation" && p.automation_payload),
     );
 
-function ProposalDetail({
+export function ProposalDetail({
     proposal,
     rejectReason,
     onRejectReason,
     onAccept,
+    onSendToAgent,
     onReject,
     onSetVerdict,
     pending,
+    agentActionState,
 }: ProposalDetailProps) {
     const exp = proposal.experiment ?? null;
     const cp = exp?.latest_checkpoint ?? null;
+    const isQueueingAgent = agentActionState?.status === "pending";
+    const isQueuedForAgent = agentActionState?.status === "queued";
     return (
         <>
             <header className="proposal-head">
@@ -376,6 +439,12 @@ function ProposalDetail({
                             disabled={pending}
                             onClick={onAccept}
                         >Accept & scaffold</button>
+                        <button
+                            type="button"
+                            className="badge review"
+                            disabled={pending || isQueuedForAgent}
+                            onClick={onSendToAgent}
+                        >{isQueueingAgent ? "Queueing..." : isQueuedForAgent ? "Queued for agent" : "Ask agent to apply"}</button>
                         <input
                             type="text"
                             placeholder="reject reason (optional)"
@@ -407,7 +476,25 @@ function ProposalDetail({
                     <span className="meta">No actions available for status={proposal.status}.</span>
                 )}
             </div>
+            <AgentActionNotice state={agentActionState} />
         </>
+    );
+}
+
+export function AgentActionNotice({ state }: { readonly state: AgentActionUiState | null }) {
+    if (!state) return null;
+    const isError = state.status === "error";
+    return (
+        <div
+            className={`agent-action-notice ${isError ? "is-error" : "is-ok"}`}
+            role={isError ? "alert" : "status"}
+        >
+            <strong>{state.status === "pending" ? "Queueing" : isError ? "Queue failed" : "Queued"}</strong>
+            <span>{state.message}</span>
+            {state.status === "queued" ? (
+                <code>ax agent-actions next --claim</code>
+            ) : null}
+        </div>
     );
 }
 
