@@ -52,7 +52,7 @@ import {
     ingestRuntime,
     detectRemovedIngestFlag,
 } from "./commands/ingest.ts";
-import { entryHidden, entryRuntime, resolveRuntime, type RuntimeManifest } from "./commands/manifest.ts";
+import { entryHidden, entryRuntime, resolveRuntime, routeRuntime, type RuntimeManifest } from "./commands/manifest.ts";
 import { parseCsvFlag } from "./commands/shared.ts";
 import {
     versionCommand,
@@ -351,7 +351,10 @@ const withoutDb = (args: ReadonlyArray<string>): CliProgram =>
  * cut-over: `ax recall` works on a machine that has never run a database
  * daemon.
  */
-const withCache = (args: ReadonlyArray<string>): CliProgram =>
+const withCache = (
+    args: ReadonlyArray<string>,
+    options: { readonly autoIngest: boolean },
+): CliProgram =>
     // The stale-graph warning (#697) and the freshness drive it feeds (with no
     // ax-watch LaunchAgent, a stale graph forks its own debounced background
     // `ax ingest`) run here, as a pre-flight rather than an `ensuring`
@@ -359,7 +362,7 @@ const withCache = (args: ReadonlyArray<string>): CliProgram =>
     // and those are exactly the paths a stale graph makes look wrong. It reads
     // the snapshot's own freshness through `CacheRead`, so it costs one
     // embedded query and opens nothing.
-    withIngestStalenessPreflight(runCli(args)).pipe(
+    withIngestStalenessPreflight(runCli(args), options).pipe(
         Effect.provide(
             Layer.mergeAll(
                 AxConfigLive.pipe(Layer.provideMerge(Layer.mergeAll(BunFileSystem.layer, BunPath.layer))),
@@ -445,11 +448,11 @@ const dispatch = (args: ReadonlyArray<string>): Effect.Effect<void, unknown> => 
     // withoutDb for a fast "unknown command" instead of a DB connect timeout.
     const declared = RUNTIME_BY_COMMAND[args[0]];
     if (declared !== undefined) {
-        const runtime = resolveRuntime(declared, args);
-        return runtime === "ingest"
+        const route = routeRuntime(resolveRuntime(declared, args));
+        return route.kind === "ingest"
             ? withIngest(args)
-            : runtime === "cache"
-                ? withCache(args)
+            : route.kind === "cache"
+                ? withCache(args, { autoIngest: route.autoIngest })
                 : withoutDb(args);
     }
     return withoutDb(args);

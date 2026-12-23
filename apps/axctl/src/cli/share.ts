@@ -18,7 +18,7 @@ import {
     formatStaleUsageWarning,
     hasStaleUsage,
 } from "../share/format.ts";
-import { redactShareArtifact } from "../share/redact.ts";
+import { redactShareArtifact, redactShareNarration } from "../share/redact.ts";
 import {
     ingestShareTranscript,
     locateShareTranscript,
@@ -216,8 +216,14 @@ export async function cmdShareWithDeps(
     }
 
     const { artifact } = redactShareArtifact(exported);
-    const narration = await deps.loadNarration(artifact.session.id);
-    const bundle = buildShareBundle(artifact, narration ?? undefined);
+    // The narration is agent-written prose ABOUT the session (paths, commands,
+    // quoted code + error text), and it is published verbatim as its own gist
+    // file - so it gets the same scrub as the session artifact, BEFORE the
+    // bundle is built. One bundle feeds both --dry-run and publish, so this is
+    // the single place that has to be right.
+    const loadedNarration = await deps.loadNarration(artifact.session.id);
+    const redactedNarration = loadedNarration ? redactShareNarration(loadedNarration) : null;
+    const bundle = buildShareBundle(artifact, redactedNarration?.narration);
 
     if (hasStaleUsage(artifact)) {
         deps.writeStderr(formatStaleUsageWarning());
@@ -231,7 +237,14 @@ export async function cmdShareWithDeps(
         return;
     }
 
-    deps.writeStderr(`${formatSharePreview(artifact, { public: parsed.public })}\n`);
+    deps.writeStderr(
+        `${
+            formatSharePreview(artifact, {
+                public: parsed.public,
+                ...(redactedNarration ? { narrationRules: redactedNarration.rules } : {}),
+            })
+        }\n`,
+    );
 
     if (!parsed.yes) {
         const visibility = parsed.public ? "public" : "secret/unlisted";

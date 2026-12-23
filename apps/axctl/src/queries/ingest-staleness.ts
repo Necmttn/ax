@@ -294,8 +294,9 @@ export const maybeSpawnBackgroundIngest: Effect.Effect<
  */
 export const withIngestStalenessPreflight = <A, E, R>(
     command: Effect.Effect<A, E, R>,
+    options: { readonly autoIngest?: boolean } = {},
 ): Effect.Effect<A, E, R | CacheRead | FileSystem.FileSystem | BackgroundIngestSpawner> =>
     warnIfIngestStale.pipe(
-        Effect.andThen(maybeSpawnBackgroundIngest),
+        Effect.andThen(options.autoIngest === false ? Effect.void : maybeSpawnBackgroundIngest),
         Effect.andThen(command),
     );

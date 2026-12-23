@@ -1,9 +1,21 @@
+import { mkdtempSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "bun:test";
 import { minimalShareArtifact, type AxSessionShare } from "../share/artifact.ts";
 import { formatStaleUsageWarning } from "../share/format.ts";
 import type { ShareNarrationArtifact } from "../share/manifest.ts";
 import type { ShareTranscriptHit } from "../share/recover.ts";
 import { cmdShareWithDeps, parseShareArgs, type ShareCommandDeps } from "./share.ts";
+
+// This suite is fully dependency-injected (no DuckDB cache, no sidecar, no
+// network), but pin the store env anyway so a stray read can never touch the
+// real ax stores or kick off a background ingest.
+const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "ax-share-test-"));
+process.env.AX_DATA_DIR = TEST_DATA_DIR;
+process.env.AX_DUCKDB_SNAPSHOT = join(TEST_DATA_DIR, "snapshot.duckdb");
+process.env.AX_SIDECAR_PATH = join(TEST_DATA_DIR, "judgment.sqlite");
+process.env.AX_NO_AUTO_INGEST = "1";
 
 const SESSION_USAGE = {
     model: "claude-opus-4-5",
@@ -339,5 +351,127 @@ describe("cmdShareWithDeps", () => {
         expect(harness.stderr()).toContain("publish target: public Gist");
         expect(harness.published).toHaveLength(1);
         expect(harness.published[0]?.public).toBe(true);
+    });
+});
+
+// Fake, non-functional credentials. Nothing here is a real secret.
+const FAKE_OPENAI_KEY = "sk-fake000111222333444555666777888";
+const HOME_PATH = `${homedir()}/Projects/ax/notes.md`;
+
+const dirtyNarration = (): ShareNarrationArtifact => ({
+    schema_version: 1,
+    kind: "narration",
+    meta: {
+        session_id: "abc123",
+        generated_at: "2026-06-11T00:00:00.000Z",
+        generator: "skill",
+        model: "test-model",
+    },
+    title: "Fixed the exporter",
+    intent: `Ran the exporter against ${HOME_PATH}`,
+    stops: [{
+        title: "Set the key",
+        gist: `Exported OPENAI_API_KEY=${FAKE_OPENAI_KEY} in the shell`,
+        detail: `The failure quoted ${HOME_PATH}`,
+        anchors: [{ kind: "turn", turn_seq: 1, label: `read ${HOME_PATH}` }],
+        // A field the narration writer may add later - the walker must reach it.
+        future_field: `Authorization: Bearer ${FAKE_OPENAI_KEY}`,
+    }],
+});
+
+describe("cmdShareWithDeps narration redaction", () => {
+    it("keeps fake secrets and home paths out of the published bundle", async () => {
+        const narration = dirtyNarration();
+        const harness = makeHarness(undefined, {
+            loadNarration: async () => narration,
+        });
+        await cmdShareWithDeps(["abc123", "--yes"], harness.deps);
+
+        expect(harness.published).toHaveLength(1);
+        const files = harness.published[0]?.bundle.files ?? [];
+        const serialized = JSON.stringify(files);
+        expect(serialized).not.toContain(FAKE_OPENAI_KEY);
+        expect(serialized).not.toContain(homedir());
+
+        const narrationFile = files.find((f) => f.name === "narration.json");
+        const published = narrationFile?.content as Record<string, unknown>;
+        const stop = (published.stops as ReadonlyArray<Record<string, unknown>>)[0] ?? {};
+        expect(published.intent).toBe("Ran the exporter against ~/Projects/ax/notes.md");
+        expect(stop.gist).toBe("Exported OPENAI_API_KEY=[REDACTED_SECRET] in the shell");
+        expect(stop.detail).toBe("The failure quoted ~/Projects/ax/notes.md");
+        expect(stop.future_field).toBe("Authorization: Bearer [REDACTED_SECRET]");
+        const anchors = stop.anchors as ReadonlyArray<Record<string, unknown>>;
+        expect(anchors[0]?.label).toBe("read ~/Projects/ax/notes.md");
+    });
+
+    it("keeps fake secrets and home paths out of the dry-run bundle", async () => {
+        const harness = makeHarness(undefined, {
+            loadNarration: async () => dirtyNarration(),
+        });
+        await cmdShareWithDeps(["abc123", "--dry-run"], harness.deps);
+
+        expect(harness.stdout()).not.toContain(FAKE_OPENAI_KEY);
+        expect(harness.stdout()).not.toContain(homedir());
+        expect(harness.stdout()).toContain("[REDACTED_SECRET]");
+        expect(harness.published).toHaveLength(0);
+    });
+
+    it("preserves narration shape and does not mutate the loaded artifact", async () => {
+        const narration = dirtyNarration();
+        const before = JSON.stringify(narration);
+        const harness = makeHarness(undefined, {
+            loadNarration: async () => narration,
+        });
+        await cmdShareWithDeps(["abc123", "--yes"], harness.deps);
+
+        expect(JSON.stringify(narration)).toBe(before);
+
+        const files = harness.published[0]?.bundle.files ?? [];
+        const published = files.find((f) => f.name === "narration.json")
+            ?.content as Record<string, unknown>;
+        expect(published.kind).toBe("narration");
+        expect(published.schema_version).toBe(1);
+        // Same keys, same order - the viewer sees an unchanged shape.
+        expect(Object.keys(published)).toEqual(Object.keys(narration));
+        const inputStops = narration.stops as ReadonlyArray<object>;
+        expect(Object.keys((published.stops as ReadonlyArray<object>)[0] ?? {}))
+            .toEqual(Object.keys(inputStops[0] ?? {}));
+        expect(harness.published[0]?.bundle.manifest.narration_file).toBe("narration.json");
+    });
+
+    it("reports the applied narration rules in the preview instead of 'none'", async () => {
+        const harness = makeHarness(undefined, {
+            loadNarration: async () => dirtyNarration(),
+        });
+        await cmdShareWithDeps(["abc123"], harness.deps);
+
+        expect(harness.stderr()).not.toContain("redactions: none");
+        expect(harness.stderr()).toContain("narration redactions:");
+        expect(harness.stderr()).toContain("home-path");
+        expect(harness.stderr()).toContain("openai-api-key");
+    });
+
+    it("leaves a clean narration and its preview untouched", async () => {
+        const harness = makeHarness(undefined, {
+            loadNarration: async () => NARRATION,
+        });
+        await cmdShareWithDeps(["abc123", "--yes"], harness.deps);
+
+        const files = harness.published[0]?.bundle.files ?? [];
+        const published = files.find((f) => f.name === "narration.json")?.content;
+        expect(published).toEqual(NARRATION);
+        expect(harness.stderr()).toContain("redactions: none");
+        expect(harness.stderr()).not.toContain("narration redactions:");
+    });
+
+    it("publishes normally when no narration exists", async () => {
+        const harness = makeHarness();
+        await cmdShareWithDeps(["abc123", "--yes"], harness.deps);
+
+        const files = harness.published[0]?.bundle.files ?? [];
+        expect(files.some((f) => f.name === "narration.json")).toBe(false);
+        expect(harness.published[0]?.bundle.manifest.narration_file).toBeUndefined();
+        expect(harness.stderr()).toContain("redactions: none");
+        expect(harness.stderr()).not.toContain("narration redactions:");
     });
 });

@@ -13,6 +13,11 @@ export type CommandRuntime =
      * the runtime of every query command.
      */
     | "cache"
+    /**
+     * Reads the published snapshot through the cache runtime, but never starts
+     * a background ingest. Use this for evidence that must stay fixed per run.
+     */
+    | "snapshot"
     /** ingest pipeline - route through withIngest (IngestRuntimeLayer + trace transports) */
     | "ingest"
     /** reads no stored data at all - route through withoutDb (platform layers only) */
@@ -66,6 +71,22 @@ export interface CommandMeta {
 export type ManifestEntry = RuntimeDeclaration | CommandMeta;
 
 export type RuntimeManifest = Readonly<Record<string, ManifestEntry>>;
+
+/** Concrete execution route after manifest resolution. */
+export type RuntimeRoute =
+    | { readonly kind: "cache"; readonly autoIngest: boolean }
+    | { readonly kind: "ingest" }
+    | { readonly kind: "none" };
+
+/** Map every manifest runtime to its execution layers and preflight policy. */
+export const routeRuntime = (runtime: CommandRuntime): RuntimeRoute => {
+    switch (runtime) {
+        case "cache": return { kind: "cache", autoIngest: true };
+        case "snapshot": return { kind: "cache", autoIngest: false };
+        case "ingest": return { kind: "ingest" };
+        case "none": return { kind: "none" };
+    }
+};
 
 /** Discriminate `CommandMeta` from a bare `DbConditionalRuntime` declaration. */
 const isCommandMeta = (entry: ManifestEntry): entry is CommandMeta =>

@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "bun:test";
-import { redactShareText, redactShareArtifact } from "./redact.ts";
+import { redactShareArtifact, redactShareNarration, redactShareText } from "./redact.ts";
+import type { ShareNarrationArtifact } from "./manifest.ts";
 import { minimalShareArtifact } from "./artifact.ts";
 
 describe("share redaction", () => {
@@ -139,5 +140,71 @@ describe("share redaction", () => {
         expect(child1?.redactions.applied).toBe(true);
         expect(child1?.redactions.rules).toContain("authorization-bearer");
         expect(child1?.session.summary).toBe("Authorization: Bearer [REDACTED_SECRET]");
+    });
+});
+
+describe("redactShareNarration", () => {
+    // Fake, non-functional credential. Nothing here is a real secret.
+    const FAKE_KEY = "sk-fake000111222333444555666777888";
+
+    const narration = (): ShareNarrationArtifact => ({
+        schema_version: 1,
+        kind: "narration",
+        title: "Clean title",
+        stops: [{
+            gist: `Ran with OPENAI_API_KEY=${FAKE_KEY}`,
+            anchors: [{ label: `${homedir()}/Projects/ax/notes.md`, turn_seq: 3 }],
+            nested: { deep: [[`Authorization: Bearer ${FAKE_KEY}`]] },
+        }],
+    });
+
+    it("redacts strings nested in arrays and objects at any depth", () => {
+        const { narration: out, rules } = redactShareNarration(narration());
+        const stop = (out.stops as ReadonlyArray<Record<string, unknown>>)[0]!;
+
+        expect(stop.gist).toBe("Ran with OPENAI_API_KEY=[REDACTED_SECRET]");
+        expect((stop.anchors as ReadonlyArray<Record<string, unknown>>)[0]?.label)
+            .toBe("~/Projects/ax/notes.md");
+        expect((stop.nested as { deep: string[][] }).deep[0]?.[0])
+            .toBe("Authorization: Bearer [REDACTED_SECRET]");
+        expect(rules).toContain("openai-api-key");
+        expect(rules).toContain("home-path");
+        expect(rules).toContain("authorization-bearer");
+    });
+
+    it("reaches string fields the narration writer adds later", () => {
+        const { narration: out, rules } = redactShareNarration({
+            schema_version: 2,
+            kind: "narration",
+            future_field: `key ${FAKE_KEY}`,
+        });
+
+        expect(out.future_field).toBe("key [REDACTED_SECRET]");
+        expect(rules).toEqual(["openai-api-key"]);
+    });
+
+    it("does not mutate the input and preserves shape", () => {
+        const input = narration();
+        const snapshot = JSON.stringify(input);
+        const { narration: out } = redactShareNarration(input);
+
+        expect(JSON.stringify(input)).toBe(snapshot);
+        expect(out).not.toBe(input);
+        expect(Object.keys(out)).toEqual(Object.keys(input));
+        expect(out.kind).toBe("narration");
+        expect(out.schema_version).toBe(1);
+    });
+
+    it("returns no rules and preserves non-string values when nothing matches", () => {
+        const clean: ShareNarrationArtifact = {
+            schema_version: 1,
+            kind: "narration",
+            title: "Nothing sensitive",
+            stops: [{ turn_seq: 1, ok: true, missing: null }],
+        };
+        const { narration: out, rules } = redactShareNarration(clean);
+
+        expect(rules).toEqual([]);
+        expect(out).toEqual(clean);
     });
 });

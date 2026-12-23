@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import type { AxSessionShare } from "./artifact.ts";
+import type { ShareNarrationArtifact } from "./manifest.ts";
 
 export interface RedactionResult {
     readonly text: string;
@@ -110,6 +111,27 @@ function redactNode(node: AxSessionShare): AxSessionShare {
             rules,
         },
     };
+}
+
+/**
+ * Redact the agent-written narration artifact that rides along in a share
+ * bundle (`narration.json`). The narration is free-form prose ABOUT a session -
+ * it quotes paths, commands, code and error text - so it needs the same scrub
+ * as the session artifact before it leaves the machine.
+ *
+ * The walk is shape-agnostic on purpose: `ShareNarrationArtifact` is an open
+ * record, so every string reachable through nested objects and arrays is
+ * redacted, including fields the narration writer adds later. Input is never
+ * mutated (`redactValue` rebuilds), and key order + `kind`/`schema_version`
+ * survive unchanged, so the viewer sees the same shape it always did.
+ */
+export function redactShareNarration(narration: ShareNarrationArtifact): {
+    narration: ShareNarrationArtifact;
+    rules: ReadonlyArray<string>;
+} {
+    const appliedRules = new Set<string>();
+    const redacted = redactValue(narration, appliedRules) as ShareNarrationArtifact;
+    return { narration: redacted, rules: sortedRules(appliedRules) };
 }
 
 export function redactShareArtifact(artifact: AxSessionShare): {

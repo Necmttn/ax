@@ -74,7 +74,17 @@ export function formatStaleUsageWarning(): string {
 
 export function formatSharePreview(
     artifact: AxSessionShare,
-    options: { readonly public?: boolean } = {},
+    options: {
+        readonly public?: boolean;
+        /**
+         * Redaction rules that fired on the bundle's `narration.json`, when a
+         * narration is being published. The narration is a SEPARATE gist file
+         * with no `redactions` field of its own, so without this the preview
+         * printed "redactions: none" for a bundle whose narration had in fact
+         * been scrubbed.
+         */
+        readonly narrationRules?: ReadonlyArray<string>;
+    } = {},
 ): string {
     const lines = [
         `Session ${artifact.session.id}`,
@@ -108,10 +118,21 @@ export function formatSharePreview(
         }
     }
 
+    // Bundle-wide count: the session artifact's own rules plus anything the
+    // narration file contributed. `artifact.redactions` itself stays untouched,
+    // so the per-file metadata published in session.json remains an accurate
+    // statement about that file alone.
+    const narrationRules = options.narrationRules ?? [];
+    const bundleRules = [...new Set([...artifact.redactions.rules, ...narrationRules])];
     lines.push(
-        artifact.redactions.applied
-            ? `redactions: applied (${artifact.redactions.rules.length} rules)`
+        artifact.redactions.applied || narrationRules.length > 0
+            ? `redactions: applied (${bundleRules.length} rules)`
             : "redactions: none",
+    );
+    if (narrationRules.length > 0) {
+        lines.push(`narration redactions: ${[...narrationRules].sort().join(", ")}`);
+    }
+    lines.push(
         `publish target: ${options.public === true ? "public" : "secret/unlisted"} Gist`,
     );
 

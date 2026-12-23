@@ -174,6 +174,23 @@ describe("warnIfIngestStale (real seam)", () => {
         expect(stdout).toBe("");
     });
 
+    test("passive evidence reads warn but do not spawn an ingest", async () => {
+        await withScratchDataDir(async () => {
+            const db = okRunFrom(new Date(Date.now() - 13 * 86_400_000));
+            const spawnCalls: number[] = [];
+            const layer = Layer.mergeAll(db, fakeSpawner(spawnCalls), PlatformLayer);
+            let ran = false;
+            const output = await captureOutput(withIngestStalenessPreflight(
+                Effect.sync(() => { ran = true; }),
+                { autoIngest: false },
+            ).pipe(Effect.provide(layer)));
+            expect(ran).toBe(true);
+            expect(output.stderr.length).toBeGreaterThan(0);
+            expect(output.stdout).toBe("");
+            expect(spawnCalls).toHaveLength(0);
+        });
+    });
+
     test("runs as a preflight before the command body", async () => {
         // Seeded STALE on purpose. With a FRESH run no warning fires at all, so
         // the resulting `["command"]` would be equally consistent with the

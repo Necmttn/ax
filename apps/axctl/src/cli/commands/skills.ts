@@ -42,6 +42,7 @@ import {
 import { cmdSkillsClassify } from "../skills-classify.ts";
 import { cmdSkillsLint } from "../skills-lint.ts";
 import { cmdSkillsTag } from "../skills-tag.ts";
+import { skillsAuditCommand, skillsReceiptCommand } from "../skills-audit.ts";
 import { renderWeightedTable, renderWeightedJson } from "../skills-weighted-format.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import {
@@ -982,6 +983,8 @@ const rolesForSkillCommand = Command.make(
 export const skillsCommand = Command.make("skills").pipe(
     Command.withDescription("Skill-graph queries: search, stats, usage, pairs, recovery, classify, tag, lint, bloat, loaded, weighted, by-role, roles"),
     Command.withSubcommands([
+        skillsAuditCommand,
+        skillsReceiptCommand,
         searchCommand,
         statsCommand,
         recentCommand,
@@ -1019,6 +1022,8 @@ export const skillsRuntime: RuntimeManifest = {
         kind: "db-conditional",
         fallback: "cache",
         subcommands: {
+            audit: "snapshot",
+            receipt: "none",
             search: "cache",
             stats: "cache",
             recent: "cache",

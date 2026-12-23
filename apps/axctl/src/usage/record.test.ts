@@ -1,5 +1,25 @@
 import { describe, expect, it } from "bun:test";
-import { redactInvocation } from "./record.ts";
+import { defaultUsageLogPath, redactInvocation } from "./record.ts";
+
+describe("defaultUsageLogPath", () => {
+  it("uses AX_USAGE_LOG_PATH and preserves the HOME default", () => {
+    const originalOverride = process.env.AX_USAGE_LOG_PATH;
+    const originalHome = process.env.HOME;
+    try {
+      process.env.HOME = "/tmp/ax-home-fixture";
+      delete process.env.AX_USAGE_LOG_PATH;
+      expect(defaultUsageLogPath()).toBe("/tmp/ax-home-fixture/.ax/usage-log.jsonl");
+
+      process.env.AX_USAGE_LOG_PATH = "/tmp/ax-usage-fixture/usage.jsonl";
+      expect(defaultUsageLogPath()).toBe("/tmp/ax-usage-fixture/usage.jsonl");
+    } finally {
+      if (originalOverride === undefined) delete process.env.AX_USAGE_LOG_PATH;
+      else process.env.AX_USAGE_LOG_PATH = originalOverride;
+      if (originalHome === undefined) delete process.env.HOME;
+      else process.env.HOME = originalHome;
+    }
+  });
+});
 
 describe("redactInvocation", () => {
   const base = { now: new Date("2026-06-15T12:00:00Z"), exitCode: 0, durationMs: 5, isTty: false, repoTopdir: "/Users/me/Projects/ax", version: "0.29.0" };

@@ -539,6 +539,8 @@ published 6 wrapped cards - the dashboard landing serves them now`,
       {
         name: "skills",
         sub: [
+          "audit",
+          "receipt",
           "search",
           "stats",
           "recent",
@@ -566,6 +568,8 @@ test-driven-development        verification    61    8.4
 systematic-debugging           execution       44    6.1
 requesting-code-review         verification    22    3.0`,
         detail: [
+          "ax skills audit joins recent recorded invocations and auto-loads with cached file sizes. It ranks review candidates without starting an ingest. --share removes private identifiers and prints a local report; no upload occurs.",
+          "ax skills receipt --before=PATH --after=PATH compares file bytes and hashes without changing files. --share omits hashes. Quality, cost, and quota improvements remain unmeasured.",
           "ax skills weighted ranks skills by usage × role-weight; classified skills score higher and it enters doctor mode when many are unclassified.",
           "ax skills classify bulk-emits .ax/tasks/classify-*.md briefs for unclassified skills with ≥3 invocations.",
           "ax skills tag <skill> <role> writes a plays_role edge (source=user, idempotent); ax skills lint applies filled briefs as source=brief edges.",

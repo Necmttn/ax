@@ -1,6 +1,7 @@
 import { UsageRecord, encodeUsageLine } from "./model.ts";
 
-export const defaultUsageLogPath = (): string => `${process.env.HOME}/.ax/usage-log.jsonl`;
+export const defaultUsageLogPath = (): string =>
+  process.env.AX_USAGE_LOG_PATH ?? `${process.env.HOME}/.ax/usage-log.jsonl`;
 const MAX_LOG_BYTES = 5 * 1024 * 1024;
 
 export interface RecordInputs {

@@ -345,11 +345,22 @@ describe("index-efficacy integration (gated small-scale)", () => {
                 (line) => lines.push(line),
             );
             const out = lines.join("\n");
-            expect(out).toContain("none:");
-            expect(out).toContain("composite:");
-            expect(out).toContain("single:");
-            expect(out).toContain("PASS");
-            expect(exitCode).toBe(0);
+            expect(out).toContain("duckdb version: 1.5.5");
+            expect(out).toContain("config: rows=400");
+
+            // Every lookup result for every variant is validated in the run
+            // loop before main prints summaries or applies either noise guard.
+            // A tiny fixture can therefore finish row validation and correctly
+            // refuse a timing conclusion. Wrong-row and process errors use
+            // different STOP/ERROR messages and remain test failures.
+            const conclusion = lines.at(-1) ?? "";
+            const stoppedForIqrNoise =
+                /^STOP: (none|composite|single) IQR\/median .* exceeds 15% -- samples too noisy to compare$/.test(conclusion);
+            const stoppedForOrderNoise =
+                /^STOP: (none|composite|single) position medians .* diverge by more than 25% -- variant order may be driving the result$/.test(conclusion);
+            const passed = conclusion === "PASS";
+            expect(passed || stoppedForIqrNoise || stoppedForOrderNoise).toBe(true);
+            expect(exitCode).toBe(passed ? 0 : 1);
         },
         60_000,
     );

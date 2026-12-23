@@ -23,6 +23,8 @@ Install: `curl -fsSL https://ax.necmttn.com/install | bash`, then `npx skills ad
 ### Skills intelligence
 - `ax skills search | taste | unused | pairs | recovery | stats | weighted` - which installed skills actually get used, and what they pair with. The catalog is scanned from `~/.claude/skills`, `~/.agents/skills`, `$XDG_CONFIG_HOME/opencode/{skill,skills}` (OpenCode's own dir), project `.claude/skills` + `.opencode/{skill,skills}`, and plugin caches; OpenCode `skill` tool calls count as invocations of the skill they load
 - `ax skills classify / tag / lint / by-role / roles` - role-tag skills via review briefs; usage x role-weight ranking
+- `ax skills audit [--days=30] [--limit=20] [--budget-bytes=8000] [--json] [--share]` - rank large skill records with recent invocations or auto-loads for review; passive snapshot read with no automatic ingest; share output removes private identifiers and stays local
+- `ax skills receipt --before=PATH --after=PATH [--json] [--share]` - compare exact file bytes and hashes without changing files; share output omits hashes; quality, cost, and quota improvements remain unmeasured
 - `ax skills config` - skill lifecycle (live / orphan / out-of-scope / parked)
 
 ### Cost and model routing
