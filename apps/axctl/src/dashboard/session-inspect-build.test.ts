@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { InspectTurnContentDto, InspectTurnDto, SpawnMeta, ToolCallDto } from "@ax/lib/shared/dashboard-types";
-import { assembleInspectPayload, buildInspectChildren, buildInspectTurn } from "./session-inspect.ts";
+import { assembleInspectPayload, buildInspectChildren, buildInspectTurn, buildTrajectoryRecords } from "./session-inspect.ts";
 
 const toolCall = (over: Partial<ToolCallDto> = {}): ToolCallDto => ({
     seq: 0,
@@ -92,6 +92,44 @@ describe("buildInspectTurn", () => {
     });
 });
 
+describe("buildTrajectoryRecords", () => {
+    test("keeps an input and its attached tool call as independent records", () => {
+        const input: InspectTurnDto = {
+            seq: 4,
+            role: "user",
+            semantic_role: "user_input",
+            ts: "2026-08-24T06:00:00.000Z",
+            char_count: 3,
+            raw_text: "run",
+            spans: [],
+            tool_calls: [toolCall({ seq: 4, name: "Bash" })],
+        };
+        const records = buildTrajectoryRecords([input]);
+        expect(records.map((record) => record.kind)).toEqual(["input", "tool"]);
+        expect(records[0]?.id).not.toBe(records[1]?.id);
+    });
+
+    test("uses stored tool time and duration", () => {
+        const records = buildTrajectoryRecords([], [{
+            id: "tool:1",
+            seq: 8,
+            name: "Bash",
+            ts: "2026-08-24T06:00:05.000Z",
+            duration_ms: 2400,
+            has_error: false,
+        }]);
+        expect(records).toEqual([{
+            id: "tool:1",
+            kind: "tool",
+            seq: 7,
+            started_at: "2026-08-24T06:00:05.000Z",
+            duration_ms: 2400,
+            title: "turn 7 | tool: Bash",
+            status: "ok",
+        }]);
+    });
+});
+
 describe("buildInspectChildren", () => {
     const turns: InspectTurnDto[] = [];
     const stats = new Map([["session:child", { turns: 5, tool_calls: 9, est_tokens: 1000, cost_usd: 0.5, duration_ms: 1234 }]]);
@@ -136,6 +174,7 @@ describe("assembleInspectPayload", () => {
             turnOffset: 0,
             turnLimit: 2000,
             turns: [],
+            trajectoryRecords: [],
             totalsByKind: { assistant_text: 42 },
             parent: { parent_session: "session:parent", parent_nickname: "Pauli" },
             children: [],

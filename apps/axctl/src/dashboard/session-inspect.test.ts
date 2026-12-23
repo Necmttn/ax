@@ -245,6 +245,74 @@ describe("fetchSessionInspect graph-backed paging", () => {
         expect(payload.turns[0]?.tool_calls?.map((call) => call.name)).toEqual(["Read"]);
     });
 
+    dtest("derives a tool duration from the matching result event", async () => {
+        const fixture = await runWithPlatform(
+            publishCacheFixture(tempDir("ax-session-inspect-trajectory-time-"), dylibPath, (w) =>
+                Effect.gen(function* () {
+                    yield* w.put("session", { id: "session-time", source: "codex" });
+                    yield* w.put("session_health", {
+                        id: "sh-time", session: "session-time", source: "codex", turns: 1,
+                    });
+                    yield* w.put("agent_session", {
+                        id: "agent-session-time",
+                        provider: "codex",
+                        provider_session_id: "session-time",
+                        ax_session: "session-time",
+                    });
+                    yield* w.putMany("agent_event", [
+                        {
+                            id: "call-event",
+                            agent_session: "agent-session-time",
+                            ax_session: "session-time",
+                            provider: "codex",
+                            provider_event_id: "call-1",
+                            seq: 1,
+                            ts: new Date("2026-06-09T00:00:01.000Z"),
+                            type: "function_call",
+                        },
+                        {
+                            id: "result-event",
+                            agent_session: "agent-session-time",
+                            ax_session: "session-time",
+                            provider: "codex",
+                            provider_event_id: "function_call_output:call-1",
+                            seq: 2,
+                            ts: new Date("2026-06-09T00:00:03.500Z"),
+                            type: "function_call_output",
+                        },
+                    ]);
+                    yield* w.put("turn", {
+                        id: "tool-turn",
+                        session: "session-time",
+                        agent_event: "call-event",
+                        seq: 1,
+                        role: "tool_call",
+                        ts: new Date("2026-06-09T00:00:01.000Z"),
+                        text: "run",
+                    });
+                    yield* w.put("tool_call", {
+                        id: "tool-call",
+                        session: "session-time",
+                        agent_event: "call-event",
+                        turn: "tool-turn",
+                        name: "exec_command",
+                        ts: new Date("2026-06-09T00:00:01.000Z"),
+                        seq: 1,
+                        call_id: "call-1",
+                    });
+                }),
+            ),
+        );
+
+        const payload = await Effect.runPromise(
+            fetchSessionInspect("session-time").pipe(
+                Effect.provide(Layer.mergeAll(readFixture(fixture.snapshotPath, dylibPath), BunFsLayer)),
+            ),
+        );
+
+        expect(payload.trajectory_records?.find((record) => record.kind === "tool")?.duration_ms).toBe(2500);
+    });
+
     dtest("reports full-session totals when the response contains one turn", async () => {
         const fixture = await runWithPlatform(
             publishCacheFixture(tempDir("ax-session-inspect-totals-"), dylibPath, (w) =>

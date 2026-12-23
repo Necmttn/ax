@@ -1745,6 +1745,11 @@ export function SessionInspectView({ sessionId }: { readonly sessionId: string }
         queryKey: baseKey,
         queryFn: () => api.sessionInspect(decoded, { turnOffset: 0, turnLimit: PAGE_SIZE }),
     });
+    const timelineQuery = useQuery({
+        queryKey: ["session-timeline", decoded],
+        queryFn: () => api.sessionTimeline(decoded),
+        staleTime: 60_000,
+    });
     const data = query.data ?? null;
     const [appendLoading, setAppendLoading] = useState(false);
     // Synchronous re-entrancy guard. `appendLoading` state lags behind rapid
@@ -1900,6 +1905,8 @@ export function SessionInspectView({ sessionId }: { readonly sessionId: string }
             {view === "transcript" && data ? (
                 <Transcript
                     data={data}
+                    showTrajectory
+                    trajectoryTimeline={timelineQuery.data ?? null}
                     anchoredSeq={anchoredSeq}
                     selection={selection}
                     setSelection={setSelection}

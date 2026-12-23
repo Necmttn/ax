@@ -62,6 +62,231 @@ a {
     contain-intrinsic-size: auto 180px;
 }
 
+/* Session trajectory - a sticky, real-clock map of one run.
+   Every source record keeps its own lane and its own clock position; nothing is
+   merged, bucketed, or dropped. Tool records draw their stored duration as
+   width; records with no recorded duration draw a start-time tick. The label
+   gutter doubles as the legend, so lane identity never rests on colour alone. */
+.trajectory-map {
+    --lane-pitch: 18px; /* baseline to baseline */
+    --lane-h: 12px;     /* the row a lane's marks live in */
+    --mark-h: 8px;
+    --label-col: 74px;
+    --label-gap: 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    padding: 7px var(--strip-x) 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.trajectory-sticky-stack {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    isolation: isolate;
+    background: var(--page);
+    border-bottom: 1px solid var(--line);
+}
+.trajectory-sticky-stack .filter-bar { position: static !important; }
+/* The stack owns the seam; the map inside it must not draw a second one. */
+.trajectory-sticky-stack .trajectory-map { border-bottom: 0; }
+.trajectory-map-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.trajectory-map-head strong {
+    color: var(--ink);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+/* Scrub readout. Names the hovered or focused record in place of a native
+   tooltip, and falls back to the run summary - a reserved row, so the map
+   never reflows while the pointer moves across it. */
+.trajectory-map-readout {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.trajectory-map-body {
+    display: grid;
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    gap: var(--label-gap);
+    margin-top: 7px;
+}
+.trajectory-map-labels {
+    display: grid;
+    grid-template-rows: repeat(4, var(--lane-h));
+    gap: calc(var(--lane-pitch) - var(--lane-h));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.trajectory-map-labels li {
+    display: grid;
+    grid-template-columns: 6px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: var(--lane-h);
+}
+.trajectory-map-labels b {
+    color: var(--muted-2);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+.trajectory-swatch {
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--muted);
+}
+.trajectory-map-labels [data-lane="input"] .trajectory-swatch { background: var(--green); }
+.trajectory-map-labels [data-lane="model"] .trajectory-swatch { background: var(--blue); }
+.trajectory-map-labels [data-lane="tool"] .trajectory-swatch { background: var(--gold); }
+/* The events lane carries status tones rather than one hue - the swatch says so. */
+.trajectory-map-labels [data-lane="events"] .trajectory-swatch {
+    background: linear-gradient(135deg, var(--green) 0 34%, var(--gold) 34% 67%, var(--red) 67%);
+}
+.trajectory-time-track {
+    position: relative;
+    min-width: 0;
+    height: calc(var(--lane-pitch) * 3 + var(--lane-h));
+    /* Clip the invisible hit-target overhang sideways, but let the active ring
+       and the playhead cap breathe vertically. */
+    overflow-x: clip;
+    overflow-y: visible;
+}
+/* One hairline baseline per lane. The filled bands this replaces out-inked the
+   records they were meant to carry. */
+.trajectory-lane {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--lane-pitch) * var(--lane-i) + var(--lane-h) - 1px);
+    height: 1px;
+    background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.trajectory-lane-input { --lane-i: 0; }
+.trajectory-lane-model { --lane-i: 1; }
+.trajectory-lane-tool { --lane-i: 2; }
+.trajectory-lane-events { --lane-i: 3; }
+/* Quarter-time ruler. The x axis is real clock time, so a think gap between
+   two records reads as an actual gap - the ticks make that measurable. */
+.trajectory-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--trajectory-left);
+    width: 1px;
+    background: color-mix(in srgb, var(--line) 42%, transparent);
+}
+.trajectory-record {
+    position: absolute;
+    left: var(--trajectory-left);
+    width: max(3px, var(--trajectory-width));
+    height: var(--mark-h);
+    top: calc(var(--lane-pitch) * var(--lane-i) + (var(--lane-h) - var(--mark-h)) / 2);
+    border: 0;
+    border-radius: 2px;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.9;
+    background: var(--mark);
+    transition: opacity 90ms linear;
+}
+/* A 3px-wide mark is not a pointer target. Extend the hit box without ink. */
+.trajectory-record::after {
+    content: "";
+    position: absolute;
+    inset: -4px -5px;
+}
+.trajectory-record-input { --lane-i: 0; --mark: var(--green); }
+.trajectory-record-model { --lane-i: 1; --mark: var(--blue); }
+.trajectory-record-tool { --lane-i: 2; --mark: var(--gold); }
+.trajectory-record-events { --lane-i: 3; --mark: var(--violet); }
+.trajectory-record.is-point { width: 3px; }
+.trajectory-record.has-error,
+.trajectory-record-events.tone-failure { --mark: var(--red); }
+.trajectory-record-events.tone-correction,
+.trajectory-record-events.tone-compaction,
+.trajectory-record-events.tone-time_gap { --mark: var(--gold); }
+.trajectory-record-events.tone-checkpoint,
+.trajectory-record-events.tone-commit,
+.trajectory-record-events.tone-outcome { --mark: var(--green); }
+/* Rings are separated from the mark by a ring of surface, so they stay legible
+   where records sit shoulder to shoulder. */
+.trajectory-record.has-spawn {
+    box-shadow: 0 0 0 1px var(--panel), 0 0 0 2.5px var(--rose);
+}
+.trajectory-record.is-active {
+    opacity: 1;
+    box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--ink);
+}
+/* Scrubbing: the rest of the map recedes so the record under the cursor - or
+   under the keyboard focus - is unmistakable. */
+.trajectory-time-track:hover .trajectory-record,
+.trajectory-time-track:focus-within .trajectory-record { opacity: 0.26; }
+.trajectory-time-track:hover .trajectory-record:hover,
+.trajectory-time-track:focus-within .trajectory-record:focus-visible,
+.trajectory-record:hover,
+.trajectory-record:focus-visible {
+    opacity: 1;
+    z-index: 3;
+    outline: none;
+    box-shadow: 0 0 0 1px var(--panel), 0 0 0 2.5px var(--mark);
+}
+/* Where you are in the run, in real time, while the map stays pinned and the
+   transcript scrolls underneath it. */
+.trajectory-playhead {
+    position: absolute;
+    left: var(--trajectory-left);
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background: color-mix(in srgb, var(--ink) 50%, transparent);
+    pointer-events: none;
+    z-index: 2;
+}
+.trajectory-playhead::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -1.5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.trajectory-map-foot {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+    margin: 6px 0 0 calc(var(--label-col) + var(--label-gap));
+    color: var(--muted-2);
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+}
+.trajectory-map-foot time[data-pct="50"] { text-align: center; }
+.trajectory-map-foot time[data-pct="100"] { text-align: right; }
+/* Touch has no hover state to leave, so a tap would strand the map greyed out.
+   The scrub layer is pointer-only; keyboard focus still drives it everywhere. */
+@media (hover: none) {
+    .trajectory-time-track:hover .trajectory-record { opacity: 0.9; }
+}
+
+.turn-detail-tool pre.turn-detail-result {
+    background: var(--term-bg);
+    color: var(--term-fg);
+}
+
 /* studio banner - shown only in the public mock build at ax.necmttn.com */
 .studio-banner {
     display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
@@ -2378,6 +2603,21 @@ td.skill-cell .description {
     .docked-rail {
         display: none !important;
     }
+    /* Every record still renders at its real clock position - the map just
+       gives up the per-lane counts and the mid-axis label, which are the only
+       parts that are commentary rather than data. Marks stay 8px tall with
+       their extended hit box, so they remain tappable. */
+    .trajectory-map {
+        --lane-pitch: 17px;
+        --label-col: 40px;
+        --label-gap: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .trajectory-map-labels b { display: none; }
+    .trajectory-map-labels li { grid-template-columns: 6px minmax(0, 1fr); }
+    .trajectory-map-foot { grid-template-columns: 1fr 1fr; }
+    .trajectory-map-foot time[data-pct="50"] { display: none; }
     /* Jump bar: one horizontally-scrollable row instead of a 5-row sticky
        block covering a third of the viewport. Buttons get real tap targets. */
     .filter-bar {

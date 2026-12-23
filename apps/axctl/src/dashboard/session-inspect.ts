@@ -24,6 +24,7 @@ import type {
     InspectSpanKind,
     InspectTurnContentDto,
     InspectTurnDto,
+    InspectTrajectoryRecordDto,
     SessionInspectPayload,
     SessionTokenUsageDetail,
     SpawnMeta,
@@ -177,6 +178,77 @@ export interface ShareTurnToolCall {
     readonly input_json: string | null;
     readonly output: string | null;
     readonly has_error: boolean;
+}
+
+interface TimedTrajectoryTool {
+    readonly id: string;
+    readonly seq: number;
+    readonly name: string;
+    readonly ts: string;
+    readonly duration_ms: number | null;
+    readonly has_error: boolean;
+}
+
+const INPUT_KINDS = new Set<InspectSpanKind>([
+    "user_input", "skill_context", "system_context", "wrapper_instruction",
+    "hook_injection", "pasted_reference", "subagent_task",
+]);
+
+/** Build independent time records. Tool calls never add an input or model
+ *  record. Text records with no valid clock stay in the transcript only. */
+export function buildTrajectoryRecords(
+    turns: readonly InspectTurnDto[],
+    timedTools: readonly TimedTrajectoryTool[] = [],
+): InspectTrajectoryRecordDto[] {
+    const records: InspectTrajectoryRecordDto[] = [];
+    for (const turn of turns) {
+        if (!turn.ts || !Number.isFinite(Date.parse(turn.ts))) continue;
+        const kind = INPUT_KINDS.has(turn.semantic_role)
+            ? "input"
+            : turn.semantic_role === "assistant_text" || turn.semantic_role === "subagent_notification"
+                ? "model"
+                : null;
+        if (kind) {
+            records.push({
+                id: `turn-${turn.seq}-${kind}`,
+                kind,
+                seq: turn.seq,
+                started_at: turn.ts,
+                duration_ms: null,
+                title: `turn ${turn.seq} | ${turn.semantic_role.replaceAll("_", " ")}`,
+            });
+        }
+    }
+
+    if (timedTools.length > 0) {
+        for (const tool of timedTools) {
+            records.push({
+                id: tool.id,
+                kind: "tool",
+                seq: Math.max(0, tool.seq - 1),
+                started_at: tool.ts,
+                duration_ms: tool.duration_ms,
+                title: `turn ${Math.max(0, tool.seq - 1)} | tool: ${tool.name}`,
+                status: tool.has_error ? "error" : "ok",
+            });
+        }
+    } else {
+        for (const turn of turns) {
+            if (!turn.ts || !Number.isFinite(Date.parse(turn.ts))) continue;
+            for (const [index, tool] of (turn.tool_calls ?? []).entries()) {
+                records.push({
+                    id: `turn-${turn.seq}-tool-${index}`,
+                    kind: "tool",
+                    seq: turn.seq,
+                    started_at: turn.ts,
+                    duration_ms: null,
+                    title: `turn ${turn.seq} | tool: ${tool.name}`,
+                    status: tool.has_error ? "error" : "ok",
+                });
+            }
+        }
+    }
+    return records.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
 }
 
 /** Map a recorded `tool_call` row (the share-turn-toolcalls projection) to a
@@ -732,6 +804,49 @@ const resolveGraphTurnToolCalls = (
     );
 };
 
+const GraphTrajectoryToolDbRow = Schema.Struct({
+    id: Schema.String,
+    seq: Schema.NullOr(NumberFromBigIntColumn),
+    name: Schema.String,
+    ts: TimestampColumn,
+    duration_ms: Schema.NullOr(NumberFromBigIntColumn),
+    has_error: Schema.Boolean,
+});
+
+/** Full-session tool timing for the overview. This query is independent of
+ *  transcript pagination and carries no tool input or output payload. */
+const resolveGraphTrajectoryTools = (
+    sessionId: string,
+): Effect.Effect<ReadonlyArray<TimedTrajectoryTool>, never, CacheRead> =>
+    cacheRows(
+        GraphTrajectoryToolDbRow,
+        {
+            sql: `SELECT tc.id, tc.seq, tc.name, tc.ts,
+                         CASE
+                           WHEN tc.duration_ms IS NOT NULL THEN tc.duration_ms
+                           WHEN result_event.ts >= tc.ts
+                             THEN date_diff('millisecond', tc.ts, result_event.ts)
+                           ELSE NULL
+                         END AS duration_ms,
+                         tc.has_error
+                  FROM tool_call tc
+                  LEFT JOIN agent_event call_event ON call_event.id = tc.agent_event
+                  LEFT JOIN agent_event result_event
+                    ON result_event.agent_session = call_event.agent_session
+                   AND result_event.provider_event_id = 'function_call_output:' || tc.call_id
+                  WHERE tc.session = ? ORDER BY tc.ts ASC`,
+            params: [sessionId],
+        },
+        "session-inspect.trajectory_tools",
+    ).pipe(Effect.map((rows) => rows.flatMap((row) => row.seq === null ? [] : [{
+        id: row.id,
+        seq: row.seq,
+        name: row.name,
+        ts: row.ts.toISOString(),
+        duration_ms: row.duration_ms,
+        has_error: row.has_error,
+    }])));
+
 const resolveGraphSessionHealth = (
     sessionId: string,
 ): Effect.Effect<GraphSessionHealthRow | null, never, CacheRead> =>
@@ -1009,6 +1124,7 @@ export function assembleInspectPayload(args: {
     readonly turnOffset: number;
     readonly turnLimit: number;
     readonly turns: readonly InspectTurnDto[];
+    readonly trajectoryRecords: readonly InspectTrajectoryRecordDto[];
     readonly totalsByKind: Partial<Record<InspectSpanKind, number>>;
     readonly parent: ParentInfo;
     readonly children: readonly SpawnedChild[];
@@ -1025,6 +1141,7 @@ export function assembleInspectPayload(args: {
         total_turns: args.totalTurns,
         turn_window: { offset: args.turnOffset, limit: args.turnLimit },
         turns: args.turns,
+        trajectory_records: args.trajectoryRecords,
         totals_by_kind: args.totalsByKind,
         parent_session: args.parent.parent_session,
         parent_nickname: args.parent.parent_nickname,
@@ -1044,7 +1161,7 @@ const fetchGraphSessionInspect = (
 ): Effect.Effect<SessionInspectPayload | null, never, CacheRead> =>
     Effect.gen(function* () {
         const turnSourceRefs = turnSourceRefsForWindow(bareSessionId, turnOffset, turnLimit);
-        const [parent, sessionMeta, childrenEdges, allHookFires, tokenUsage, turnTokenUsage, graphTurns, health, turnContent, toolCallsByDbSeq] = yield* Effect.all([
+        const [parent, sessionMeta, childrenEdges, allHookFires, tokenUsage, turnTokenUsage, graphTurns, health, turnContent, toolCallsByDbSeq, trajectoryTools] = yield* Effect.all([
             resolveParent(bareSessionId),
             resolveSessionMeta(bareSessionId),
             resolveChildren(bareSessionId),
@@ -1055,6 +1172,7 @@ const fetchGraphSessionInspect = (
             resolveGraphSessionHealth(bareSessionId),
             resolveTurnContentForSourceRefs(turnSourceRefs),
             resolveGraphTurnToolCalls(bareSessionId, turnOffset, turnLimit),
+            resolveGraphTrajectoryTools(bareSessionId),
         ], { concurrency: "unbounded" });
 
         // Subagent run metrics, batched over the resolved child ids. Depends on
@@ -1119,6 +1237,7 @@ const fetchGraphSessionInspect = (
             turnOffset,
             turnLimit,
             turns,
+            trajectoryRecords: buildTrajectoryRecords(classifiedTurns, trajectoryTools),
             totalsByKind: totals,
             parent,
             children,
@@ -1300,6 +1419,7 @@ export const fetchSessionInspect = (
                 turnOffset,
                 turnLimit,
                 turns: turnSlice,
+                trajectoryRecords: buildTrajectoryRecords(turns),
                 totalsByKind: totals,
                 parent,
                 children,

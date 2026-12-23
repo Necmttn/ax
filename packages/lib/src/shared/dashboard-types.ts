@@ -687,6 +687,19 @@ export interface InspectTurnDto {
     readonly tool_calls?: ReadonlyArray<ToolCallDto>;
 }
 
+/** One source record for the Session trajectory overview. Records keep their
+ *  own clock position. They never inherit another record's lane. */
+export interface InspectTrajectoryRecordDto {
+    readonly id: string;
+    readonly kind: "input" | "model" | "tool";
+    readonly seq: number;
+    readonly started_at: string;
+    /** Null means the source recorded a point, but no reliable duration. */
+    readonly duration_ms: number | null;
+    readonly title: string;
+    readonly status?: "ok" | "error";
+}
+
 export interface SpawnMeta {
     /** 'codex' | 'claude'. */
     readonly provider: string;
@@ -767,6 +780,9 @@ export interface SessionInspectPayload {
     /** The window of turns included in this response. */
     readonly turn_window: { readonly offset: number; readonly limit: number };
     readonly turns: ReadonlyArray<InspectTurnDto>;
+    /** Complete, time-ordered source records for the fixed trajectory view.
+     *  This list is independent of the paged transcript turn window. */
+    readonly trajectory_records?: ReadonlyArray<InspectTrajectoryRecordDto>;
     /** Parent session id when this session was spawned by another (codex
      *  spawn_agent, claude Task). Null for top-level sessions. */
     readonly parent_session: SessionId | null;

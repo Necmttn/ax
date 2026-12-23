@@ -4,6 +4,8 @@ import { spliceHookFires, type RenderItem } from "@ax/lib/shared/hook-fire-splic
 import { FilterBar, type FilterBarProps } from "./inspector-filter-bar.tsx";
 import { pairImageAttachments } from "./image-pairing.ts";
 import { callKey, pairToolResults } from "./tool-pairing.ts";
+import { TrajectoryMap } from "./trajectory-map.tsx";
+import type { SessionTimelinePayload } from "../api.ts";
 import {
     DockedRail,
     HookFireMarker,
@@ -40,6 +42,9 @@ export interface TranscriptProps {
     readonly setSelection: (selection: InspectSelection | null) => void;
     /** Caller-owned "which turn is on screen" seq for the cost rail. */
     readonly visibleSeq: number | null;
+    /** Live session detail view only. Share artifacts keep their compact transcript chrome. */
+    readonly showTrajectory?: boolean;
+    readonly trajectoryTimeline?: SessionTimelinePayload | null;
     /**
      * Live route: child sessions spawned at a given turn, rendered *inside*
      * the `<Turn>` via its `childrenSpawnedHere` prop (DB-routed SpawnMarkers).
@@ -101,6 +106,8 @@ export function Transcript({
     renderAfterTurns,
     renderedTurns,
     renderedHookFires,
+    showTrajectory = false,
+    trajectoryTimeline = null,
 }: TranscriptProps) {
     const turnsToRender = renderedTurns ?? data.turns;
     const hooksToRender = renderedHookFires ?? data.hook_fires;
@@ -111,7 +118,17 @@ export function Transcript({
     return (
         <>
             {header}
-            <FilterBar {...filterBar} />
+            {showTrajectory ? (
+                <div className="trajectory-sticky-stack">
+                    <FilterBar {...filterBar} />
+                    <TrajectoryMap
+                        records={data.trajectory_records ?? []}
+                        activeSeq={visibleSeq}
+                        children={data.children}
+                        timeline={trajectoryTimeline}
+                    />
+                </div>
+            ) : <FilterBar {...filterBar} />}
             <InspectGuide data={data} />
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap", padding: "4px var(--strip-x) 8px" }}>
                 {(() => {
