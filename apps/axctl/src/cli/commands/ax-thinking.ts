@@ -12,7 +12,7 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { usd } from "../render.ts";
 import { fetchThinking } from "../../queries/thinking-analytics.ts";
 import type { RuntimeManifest } from "./manifest.ts";
@@ -27,8 +27,8 @@ const cmdThinking = (input: { readonly sinceDays: number; readonly json: boolean
     Effect.gen(function* () {
         const result = yield* fetchThinking({ sinceDays: input.sinceDays });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 

@@ -25,7 +25,6 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import {
     fetchPrompts,
     PROMPTS_DEFAULT_LIMIT,
@@ -35,7 +34,7 @@ import { resolvePwdIdentity } from "../../pwd.ts";
 import { projectRootForHere } from "./sessions.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { fail, jsonFlag } from "./shared.ts";
-import { stderrExit } from "../output.ts";
+import { printQueryJson, stderrExit, wantsJsonFlag } from "../output.ts";
 
 /**
  * `--here` means THE GIT REPO, not the literal cwd - the same meaning it carries
@@ -86,8 +85,8 @@ const cmdPrompts = (input: {
             scope,
         });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (input.json || (!input.tsv && wantsJsonFlag(false))) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 

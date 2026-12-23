@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { Effect, Exit } from "effect";
-import { wantsJson, catchDbErrorAndExit } from "./output.ts";
+import { resolveOutputMode, wantsJson, wantsJsonFlag, catchDbErrorAndExit } from "./output.ts";
 import { DbError } from "@ax/lib/errors";
 
 // ---------------------------------------------------------------------------
@@ -8,6 +8,12 @@ import { DbError } from "@ax/lib/errors";
 // ---------------------------------------------------------------------------
 
 describe("wantsJson", () => {
+    const originalOutput = process.env.AX_OUTPUT;
+    afterEach(() => {
+        if (originalOutput === undefined) delete process.env.AX_OUTPUT;
+        else process.env.AX_OUTPUT = originalOutput;
+    });
+
     it("--json arg → true", () => {
         expect(wantsJson(["--json"])).toBe(true);
     });
@@ -37,7 +43,74 @@ describe("wantsJson", () => {
             Object.defineProperty(process.stdout, "isTTY", { value: original, writable: true, configurable: true });
         }
     });
+
+    it("undefined TTY state (Bun pipe) → true", () => {
+        const original = process.stdout.isTTY;
+        Object.defineProperty(process.stdout, "isTTY", { value: undefined, writable: true, configurable: true });
+        try {
+            expect(wantsJson([])).toBe(true);
+        } finally {
+            Object.defineProperty(process.stdout, "isTTY", { value: original, writable: true, configurable: true });
+        }
+    });
+
+    it("AX_OUTPUT=text keeps piped output readable", () => {
+        process.env.AX_OUTPUT = "text";
+        const original = process.stdout.isTTY;
+        Object.defineProperty(process.stdout, "isTTY", { value: undefined, writable: true, configurable: true });
+        try {
+            expect(wantsJson([])).toBe(false);
+            expect(wantsJson(["--json"])).toBe(true);
+        } finally {
+            Object.defineProperty(process.stdout, "isTTY", { value: original, writable: true, configurable: true });
+        }
+    });
+
+    it("rejects invalid AX_OUTPUT values", () => {
+        process.env.AX_OUTPUT = "yaml";
+        expect(() => wantsJson([])).toThrow("Invalid AX_OUTPUT");
+    });
 });
+
+describe("resolveOutputMode", () => {
+    it("uses JSON for explicit flag before any configured mode", () => {
+        expect(resolveOutputMode({ json: true, configuredMode: "text", stdoutIsTTY: true })).toBe("json");
+    });
+
+    it("uses configured JSON or text mode", () => {
+        expect(resolveOutputMode({ json: false, configuredMode: "json", stdoutIsTTY: true })).toBe("json");
+        expect(resolveOutputMode({ json: false, configuredMode: "text", stdoutIsTTY: false })).toBe("text");
+    });
+
+    it("auto uses text only for a TTY", () => {
+        expect(resolveOutputMode({ json: false, configuredMode: "auto", stdoutIsTTY: true })).toBe("text");
+        expect(resolveOutputMode({ json: false, configuredMode: "auto", stdoutIsTTY: false })).toBe("json");
+        expect(resolveOutputMode({ json: false, configuredMode: "auto", stdoutIsTTY: undefined })).toBe("json");
+        expect(resolveOutputMode({ json: false, configuredMode: undefined, stdoutIsTTY: undefined })).toBe("json");
+    });
+
+    it("rejects unknown configured modes", () => {
+        expect(() => resolveOutputMode({ json: false, configuredMode: "yaml", stdoutIsTTY: true })).toThrow("AX_OUTPUT");
+    });
+
+    it("typed flag uses the same resolver", () => {
+        const original = process.stdout.isTTY;
+        const originalOutput = process.env.AX_OUTPUT;
+        Object.defineProperty(process.stdout, "isTTY", { value: false, writable: true, configurable: true });
+        try {
+            expect(wantsJsonFlag(false)).toBe(true);
+            expect(wantsJsonFlag(true)).toBe(true);
+            process.env.AX_OUTPUT = "text";
+            expect(wantsJsonFlag(false)).toBe(false);
+            expect(wantsJsonFlag(true)).toBe(true);
+        } finally {
+            Object.defineProperty(process.stdout, "isTTY", { value: original, writable: true, configurable: true });
+            if (originalOutput === undefined) delete process.env.AX_OUTPUT;
+            else process.env.AX_OUTPUT = originalOutput;
+        }
+    });
+});
+
 
 // ---------------------------------------------------------------------------
 // catchDbErrorAndExit

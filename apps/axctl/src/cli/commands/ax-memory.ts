@@ -7,7 +7,7 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { fetchMemoryOps } from "../../queries/memory-ops.ts";
 import { renderTable } from "../table.js";
 import type { Column } from "../table.js";
@@ -29,8 +29,8 @@ const cmdMemoryOps = (input: {
     Effect.gen(function* () {
         const result = yield* fetchMemoryOps({ sinceDays: input.sinceDays });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 

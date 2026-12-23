@@ -6,10 +6,10 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import { fetchInvocations, rollup, type UsageRollup } from "../../usage/query.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { jsonFlag } from "./shared.ts";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { VISIBLE_COMMANDS } from "./visible-commands.ts";
 
 const renderCommandCounts = (commands: UsageRollup["topCommands"]): string =>
@@ -41,7 +41,11 @@ const cmdUsage = (input: { readonly json: boolean; readonly days: number }) =>
     Effect.gen(function* () {
         const rows = yield* fetchInvocations(input.days);
         const r = rollup(rows, VISIBLE_COMMANDS, input.days);
-        console.log(input.json ? prettyPrint(r) : renderUsage(r));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(r));
+        } else {
+            console.log(renderUsage(r));
+        }
     });
 
 export const usageCommand = Command.make(

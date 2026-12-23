@@ -11,7 +11,7 @@
  */
 import { Effect } from "effect";
 import { Argument, Command } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { studioSessionLink } from "../../nav/next-links.ts";
 import { resolveStudioTarget } from "../banner.ts";
 import { fetchRunEvidence, renderRunEvidence } from "../../queries/run-evidence.ts";
@@ -25,8 +25,8 @@ const cmdRunEvidence = (input: { readonly sessionId: string; readonly json: bool
         const studio = yield* Effect.promise(() => resolveStudioTarget());
         const next = [studioSessionLink(result.session_id, { baseUrl: studio.baseUrl, live: studio.live })];
 
-        if (input.json) {
-            console.log(prettyPrint({ ...result, next }));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson({ ...result, next }));
             return;
         }
         console.log(renderRunEvidence(result));

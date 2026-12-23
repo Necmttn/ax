@@ -29,6 +29,7 @@ import { Command, Flag } from "effect/unstable/cli";
 import { prettyPrint } from "@ax/lib/json";
 import { CacheRead } from "@ax/lib/duckdb/seam";
 import { printNextLinks } from "../next-format.ts";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import {
     fetchDispatches,
     fetchDispatchCandidates,
@@ -63,8 +64,8 @@ const cmdDispatches = (input: {
             const read = yield* CacheRead;
             const result = yield* fetchDispatchEconomy(read, { sinceDays: input.sinceDays, table });
 
-            if (input.json) {
-                console.log(prettyPrint(result));
+            if (wantsJsonFlag(input.json)) {
+                yield* Effect.promise(() => printQueryJson(result));
                 return;
             }
 
@@ -139,8 +140,8 @@ const cmdDispatches = (input: {
             const read = yield* CacheRead;
             const result = yield* fetchDispatchCandidates(read, { sinceDays: input.sinceDays, table });
 
-            if (input.json) {
-                console.log(prettyPrint(result));
+            if (wantsJsonFlag(input.json)) {
+                yield* Effect.promise(() => printQueryJson(result));
                 return;
             }
 
@@ -196,8 +197,8 @@ const cmdDispatches = (input: {
         if (input.advice) {
             const result = yield* fetchAdviceLedger({ sinceDays: input.sinceDays, limit: input.limit });
 
-            if (input.json) {
-                console.log(prettyPrint(result));
+            if (wantsJsonFlag(input.json)) {
+                yield* Effect.promise(() => printQueryJson(result));
                 return;
             }
 
@@ -238,8 +239,8 @@ const cmdDispatches = (input: {
         const read = yield* CacheRead;
         const result = yield* fetchDispatches(read, { sinceDays: input.sinceDays, limit: input.limit });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -326,11 +327,13 @@ const dispatchesMainCommand = Command.make(
 const compileRoutingCommand = Command.make(
     "compile-routing",
     {
-        out: Flag.string("out").pipe(Flag.optional),
+    out: Flag.string("out").pipe(Flag.optional),
         skillMd: Flag.string("skill-md").pipe(Flag.optional),
-        json: jsonFlag,
-    },
+    json: jsonFlag,
+},
     ({ out, skillMd, json }) => Effect.gen(function* () {
+        // This command writes routing files. Keep --json explicit so AX_OUTPUT
+        // does not change the format of a file-producing operation.
         const skillPath = optionValue(skillMd);
         if (skillPath !== undefined) {
             const result = yield* compileRoutingSkillMd(skillPath);

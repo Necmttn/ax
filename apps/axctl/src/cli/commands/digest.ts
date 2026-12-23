@@ -6,12 +6,12 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import { CacheRead } from "@ax/lib/duckdb/seam";
 import { DigestSnapshot, decodeSnapshotOrNull } from "../../digest/model.ts";
 import { buildAndWrite, defaultDigestPath } from "../../digest/snapshot.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { jsonFlag } from "./shared.ts";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 
 /** Full-board CLI render (ALL stored items, not the hook's top-3). Pure. */
 export const renderDigestCli = (snap: DigestSnapshot): string => {
@@ -34,14 +34,18 @@ const cmdDigest = (input: { readonly json: boolean; readonly refresh: boolean })
             snap = text ? decodeSnapshotOrNull(text) : null;
         }
         if (!snap) {
-            console.log(
-                input.json
-                    ? "null"
-                    : "[ax] no snapshot yet - run `ax digest --refresh` or ingest first.",
-            );
+            if (wantsJsonFlag(input.json)) {
+                yield* Effect.promise(() => printQueryJson(null));
+            } else {
+                console.log("[ax] no snapshot yet - run `ax digest --refresh` or ingest first.");
+            }
             return;
         }
-        console.log(input.json ? prettyPrint(snap) : renderDigestCli(snap));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(snap));
+        } else {
+            console.log(renderDigestCli(snap));
+        }
     });
 
 export const digestCommand = Command.make(

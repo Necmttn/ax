@@ -6,7 +6,6 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import { CacheRead } from "@ax/lib/duckdb/seam";
 import { printNextLinks } from "../next-format.ts";
 import {
@@ -28,6 +27,7 @@ import {
 } from "../../nav/next-links.ts";
 import { integer, pct, usd } from "../render.ts";
 import { renderTable } from "../table.js";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import type { Column, FooterLine } from "../table.js";
 import type { RuntimeManifest } from "./manifest.ts";
 import { fail, jsonFlag, optionValue, positiveLimit } from "./shared.ts";
@@ -77,8 +77,8 @@ const cmdCostModels = (input: {
     Effect.gen(function* () {
         const result = yield* fetchCostModels({ sinceDays: input.sinceDays });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -169,8 +169,8 @@ const cmdCostSessions = (input: {
             model: input.model,
         });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -271,8 +271,8 @@ const cmdCostSplit = (input: {
     Effect.gen(function* () {
         const result = yield* fetchCostSplit({ sinceDays: input.sinceDays });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -359,8 +359,8 @@ const cmdCostRoutability = (input: {
     Effect.gen(function* () {
         const result = yield* fetchRoutability({ days: input.days, minRun: input.minRun });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -405,8 +405,8 @@ const cmdCostImages = (input: {
         const read = yield* CacheRead;
         const result = yield* fetchImageContext(read, { sinceDays: input.sinceDays, limit: input.limit });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -486,8 +486,8 @@ const cmdCostAttribution = (input: {
         const read = yield* CacheRead;
         const result = yield* fetchAttributionCost(read, { sinceDays: input.sinceDays, limit: input.limit });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 
@@ -582,8 +582,8 @@ const cmdCostCache = (input: {
         const read = yield* CacheRead;
         const result = yield* fetchCacheBustCost(read, { sinceDays: input.sinceDays, limit: input.limit });
 
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
 

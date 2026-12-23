@@ -8,7 +8,7 @@
  */
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import {
     OTEL_DEFAULT_WINDOW_DAYS,
     fetchOtelRollup,
@@ -62,8 +62,8 @@ export function renderOtelRollup(result: OtelRollupResult): string {
 const cmdOtel = (input: { readonly sinceDays: number; readonly json: boolean }) =>
     Effect.gen(function* () {
         const result = yield* fetchOtelRollup({ sinceDays: input.sinceDays });
-        if (input.json) {
-            console.log(prettyPrint(result));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(result));
             return;
         }
         console.log(renderOtelRollup(result));

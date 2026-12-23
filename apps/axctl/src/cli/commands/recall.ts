@@ -3,7 +3,6 @@ import { Effect, FileSystem, Option } from "effect";
 import { Argument, Command, Flag } from "effect/unstable/cli";
 import { CacheRead, type CacheReadError } from "@ax/lib/duckdb/seam";
 import { ProcessService, type ProcessError } from "@ax/lib/process";
-import { prettyPrint } from "@ax/lib/json";
 import { prettifyProjectSlug } from "@ax/lib/shared/project-slug";
 import {
     buildRecallNext,
@@ -17,6 +16,7 @@ import { resolveCacheRepository } from "../../queries/repository-scope.ts";
 import { resolvePwdIdentity, type PwdIdentity } from "../../pwd.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { fail, jsonFlag, parseCsvFlag } from "./shared.ts";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { ALL_CONTENT_CATEGORIES } from "../../ingest/content-type-classify.ts";
 
 const VALID_SOURCES: ReadonlySet<string> = new Set(["turn", "commit", "skill"]);
@@ -286,8 +286,8 @@ const cmdRecall = (opts: RecallCliOpts) =>
             requestedSources: resolveRecallSources(sources),
             studio,
         });
-        if (opts.json) {
-            console.log(prettyPrint({ ...result, hits, next }));
+        if (wantsJsonFlag(opts.json)) {
+            yield* Effect.promise(() => printQueryJson({ ...result, hits, next }));
             return;
         }
 

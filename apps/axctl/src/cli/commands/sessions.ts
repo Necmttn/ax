@@ -6,7 +6,6 @@ import { AxConfig } from "@ax/lib/config";
 import type { DbError } from "@ax/lib/errors";
 import type { CacheReadError, CacheWriteError } from "@ax/lib/duckdb/seam";
 import { findCommitWindow } from "@ax/lib/git-window";
-import { prettyPrint } from "@ax/lib/json";
 import { CacheRead } from "@ax/lib/duckdb/seam";
 import { prettifyProjectSlug } from "@ax/lib/shared/project-slug";
 import { encodeClaudeProjectSlug } from "@ax/lib/transcript-locator";
@@ -44,7 +43,7 @@ import { buildSessionsNext, buildSessionShowNext } from "../../nav/next-links.ts
 import { resolveStudioTarget } from "../banner.ts";
 import { resolvePwdCacheRepository, resolvePwdIdentity, type PwdIdentity } from "../../pwd.ts";
 import { printNextLinks } from "../next-format.ts";
-import { catchDbErrorAndExit, stderrExit, wantsJsonFlag, writeJsonStdout } from "../output.ts";
+import { catchDbErrorAndExit, printQueryJson, stderrExit, wantsJsonFlag } from "../output.ts";
 import { renderCompareTable, renderCompareJson } from "../session-compare-format.ts";
 import { renderSessionMarkdown, renderSessionJson } from "../session-show-format.ts";
 import type { RuntimeManifest } from "./manifest.ts";
@@ -252,7 +251,7 @@ const cmdSessionsHere = (input: SessionsHereInput) =>
         const { sessions, next } = buildSessionsNext(rows, { studio });
 
         if (json) {
-            console.log(prettyPrint({ sessions, next }));
+            yield* Effect.promise(() => printQueryJson({ sessions, next }));
             return;
         }
         printNextLinks(next);
@@ -317,7 +316,7 @@ const cmdSessionsAround = (input: {
         });
 
         if (json) {
-            console.log(prettyPrint({ sessions, next }));
+            yield* Effect.promise(() => printQueryJson({ sessions, next }));
             return;
         }
         printNextLinks(next);
@@ -381,7 +380,7 @@ const cmdSessionsNear = (input: {
         const { sessions, next } = buildSessionsNext(rows, { studio });
 
         if (json) {
-            console.log(prettyPrint({ sessions, next }));
+            yield* Effect.promise(() => printQueryJson({ sessions, next }));
             return;
         }
         printNextLinks(next);
@@ -489,7 +488,7 @@ const cmdSessionShow = (input: {
         const next = buildSessionShowNext(payload, studio);
 
         if (useJson) {
-            yield* Effect.promise(() => writeJsonStdout(renderSessionJson(payload, { metrics, next })));
+            yield* Effect.promise(() => printQueryJson(JSON.parse(renderSessionJson(payload, { metrics, next }))));
         } else {
             printNextLinks(next);
             console.log(renderSessionMarkdown(payload, { metrics, next }));
@@ -728,15 +727,15 @@ const cmdSessionsMetrics = (input: {
                 // boundary via the schema constructor.
                 const skillSessions = yield* fetchSkillSessionSet(SkillName.make(input.skill));
                 const efficacy = computeSkillEfficacy(rows, skillSessions, input.skill);
-                if (input.json) {
-                    console.log(prettyPrint(efficacy));
+                if (wantsJsonFlag(input.json)) {
+                    yield* Effect.promise(() => printQueryJson(efficacy));
                     return;
                 }
                 console.log(formatSkillEfficacy(efficacy));
             } else if (groupBy !== null) {
                 const groups = aggregateGroups(rows, groupBy, input.limit);
-                if (input.json) {
-                    console.log(prettyPrint(groups));
+                if (wantsJsonFlag(input.json)) {
+                    yield* Effect.promise(() => printQueryJson(groups));
                     return;
                 }
                 console.log(formatGroupAggregates(groups, groupBy));
@@ -749,8 +748,8 @@ const cmdSessionsMetrics = (input: {
 
         const read = yield* CacheRead;
         const rows = yield* fetchSessionMetrics(read, { since, limit: input.limit, project });
-        if (input.json) {
-            console.log(prettyPrint(rows));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(rows));
             return;
         }
         console.log(formatSessionMetrics(rows, { fullIds: input.fullIds }));
@@ -838,8 +837,8 @@ export const cmdSessionsChurn = (input: {
             source: input.source,
             limit: input.limit,
         });
-        if (input.json) {
-            console.log(prettyPrint(summary));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(summary));
             return;
         }
         console.log(formatSessionChurnSummary(summary));

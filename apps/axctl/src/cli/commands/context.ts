@@ -1,10 +1,10 @@
 // Extracted from cli/index.ts (Phase 2 CLI split)
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import { buildFileContextPack } from "../../context/file-context-pack.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { jsonFlag, parseFileHints } from "./shared.ts";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 
 const contextFileCommand = Command.make(
     "file",
@@ -19,8 +19,8 @@ const contextFileCommand = Command.make(
                 q: query.join(" "),
                 files: parseFileHints(files),
             });
-            if (json) {
-                console.log(prettyPrint(pack));
+            if (wantsJsonFlag(json)) {
+                yield* Effect.promise(() => printQueryJson(pack));
                 return;
             }
             console.log(pack.ai_context);

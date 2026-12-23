@@ -1,12 +1,11 @@
 // Extracted from cli/index.ts (Phase 2 CLI split)
 import { Effect } from "effect";
 import { Command, Flag } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
 import { fetchCostSummary, type CostSummary } from "../../dashboard/cost-query.ts";
 import { fetchCostSummaryRollup, fetchPricingRows } from "../../dashboard/cost-summary-query.ts";
 import { fetchLocSummary, type LocSummary, type LocSelector } from "../../dashboard/loc-query.ts";
 import { resolvePwdCacheRepository } from "../../pwd.ts";
-import { stderrExit } from "../output.ts";
+import { printQueryJson, stderrExit, wantsJsonFlag } from "../output.ts";
 import { integer, usd } from "../render.ts";
 import type { RuntimeManifest } from "./manifest.ts";
 import { fail, jsonFlag, optionalSince, optionValue, parseCsvFlag, positiveLimit } from "./shared.ts";
@@ -19,8 +18,8 @@ const cmdCosts = (input: { readonly limit: number; readonly source: string | nul
             sinceDays: input.sinceDays,
         });
         const payload = { totals: totals[0] ?? null, byModel, recent };
-        if (input.json) {
-            console.log(prettyPrint(payload));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(payload));
             return;
         }
         const total = totals[0];
@@ -144,8 +143,8 @@ const cmdCostsFor = (input: {
             fail("axctl costs for: pass one of --session, --query, --terms, --commit, --branch");
         }
         const summary = yield* fetchCostSummary(selected);
-        if (input.json) {
-            console.log(prettyPrint(summary));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(summary));
             return;
         }
         console.log(formatCostSummary(summary));
@@ -241,8 +240,8 @@ const cmdLoc = (input: {
             ? { kind: "session", sessionId: input.session }
             : { kind: "query", terms, limit: input.limit, since, project: input.project, repositoryKey };
         const summary = yield* fetchLocSummary(selected);
-        if (input.json) {
-            console.log(prettyPrint(summary));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(summary));
             return;
         }
         console.log(formatLocSummary(summary));
@@ -284,8 +283,8 @@ const cmdPricing = (input: { readonly limit: number; readonly query: string | nu
                 String(row.provider ?? "").toLowerCase().includes(q) ||
                 String(row.display_name ?? "").toLowerCase().includes(q)
             )).slice(0, Math.min(Math.max(input.limit, 1), 500));
-        if (input.json) {
-            console.log(prettyPrint(filtered));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(filtered));
             return;
         }
         if (filtered.length === 0) {

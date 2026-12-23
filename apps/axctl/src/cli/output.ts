@@ -4,20 +4,41 @@
 import { Effect } from "effect";
 import type { CacheReadError } from "@ax/lib/duckdb/seam";
 
-/**
- * Detect if a command's output should be JSON.
- * Returns true when --json is present OR when stdout is not a TTY (piped).
- */
-export function wantsJson(args: readonly string[]): boolean {
-    return args.includes("--json") || process.stdout.isTTY === false;
+export type OutputMode = "json" | "text";
+export type ConfiguredOutputMode = "auto" | OutputMode;
+
+/** Resolve CLI output without reading process state. */
+export function resolveOutputMode(input: {
+    readonly json: boolean;
+    readonly configuredMode: string | undefined;
+    readonly stdoutIsTTY: boolean | undefined;
+}): OutputMode {
+    if (input.json) return "json";
+
+    const configuredMode = input.configuredMode ?? "auto";
+    if (configuredMode !== "auto" && configuredMode !== "json" && configuredMode !== "text") {
+        throw new Error(`Invalid AX_OUTPUT value "${configuredMode}". Use auto, json, or text.`);
+    }
+    if (configuredMode !== "auto") return configuredMode;
+    return input.stdoutIsTTY === true ? "text" : "json";
 }
 
-/**
- * Typed-flag variant of wantsJson: JSON when --json was passed OR stdout is
- * piped. Used by handlers converted off the string-array round-trip.
- */
+/** Detect whether CLI output uses JSON. Environment values are read per call. */
+export function wantsJson(args: readonly string[]): boolean {
+    return resolveOutputMode({
+        json: args.includes("--json"),
+        configuredMode: process.env.AX_OUTPUT,
+        stdoutIsTTY: process.stdout.isTTY,
+    }) === "json";
+}
+
+/** Typed-flag variant for command handlers. */
 export const wantsJsonFlag = (json: boolean): boolean =>
-    json || process.stdout.isTTY === false;
+    resolveOutputMode({
+        json,
+        configuredMode: process.env.AX_OUTPUT,
+        stdoutIsTTY: process.stdout.isTTY,
+    }) === "json";
 
 /**
  * Pipe helper: catch a DbError, write the error message to stderr, and exit.
@@ -55,6 +76,13 @@ export function writeJsonStdout(json: string): Promise<void> {
             else resolve();
         });
     });
+}
+
+/** Print one query result as JSON and wait until stdout accepts it. */
+export function printQueryJson(value: unknown): Promise<void> {
+    const json = JSON.stringify(value, null, process.stdout.isTTY === true ? 2 : undefined);
+    if (json === undefined) return Promise.reject(new TypeError("Query result is not JSON serializable"));
+    return writeJsonStdout(json);
 }
 
 /** Report a typed DuckDB cache read failure at a CLI handler boundary. */

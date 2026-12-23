@@ -1,7 +1,7 @@
 // Extracted from cli/index.ts (Phase 2 CLI split)
 import { Effect } from "effect";
 import { Argument, Command } from "effect/unstable/cli";
-import { prettyPrint } from "@ax/lib/json";
+import { printQueryJson, wantsJsonFlag } from "../output.ts";
 import { SIGNAL_CATALOG, findSignal, runRelationSignal } from "../../metrics/catalog.ts";
 import { cleanSessionId } from "../../metrics/util.ts";
 import type { CascadeEdge } from "../../metrics/fragility-cascade.ts";
@@ -38,8 +38,8 @@ const cmdSignalsShow = (input: { readonly id: string; readonly limit: number; re
         }
         const all = yield* runRelationSignal(descriptor.id);
         const sorted = [...all].sort((a, b) => b.weight - a.weight).slice(0, input.limit);
-        if (input.json) {
-            console.log(prettyPrint(sorted));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson(sorted));
             return;
         }
         console.log(formatCascadeEdges(sorted, descriptor));

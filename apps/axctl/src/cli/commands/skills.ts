@@ -29,7 +29,7 @@ import { fetchSkillStats } from "../../queries/skill-stats.ts";
 import { fetchUnusedSkills, formatLastUsed } from "../../queries/unused-skills.ts";
 import { skillsConfigSubcommands } from "../../skills/cli.ts";
 import { printNextLinks } from "../next-format.ts";
-import { catchDbErrorAndExit, stderrExit, wantsJsonFlag } from "../output.ts";
+import { catchDbErrorAndExit, printQueryJson, stderrExit, wantsJsonFlag } from "../output.ts";
 import {
     renderSkillsByRoleTable,
     renderSkillsByRoleJson,
@@ -310,8 +310,8 @@ const cmdSkillsBloat = (input: SkillsBloatInput) =>
         const limit = requirePositiveInt("skills bloat", "limit", input.limit);
         const { rows, total } = yield* fetchSkillBloat({ budgetTokens, limit });
 
-        if (input.json) {
-            console.log(prettyPrint({ budgetTokens, total, skills: rows }));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson({ budgetTokens, total, skills: rows }));
             return;
         }
         if (rows.length === 0) {
@@ -346,8 +346,8 @@ const cmdSkillsLoaded = (input: SkillsLoadedInput) =>
     Effect.gen(function* () {
         const limit = requirePositiveInt("skills loaded", "limit", input.limit);
         const rows = yield* fetchSkillLoaded({ limit });
-        if (input.json) {
-            console.log(prettyPrint({ skills: rows }));
+        if (wantsJsonFlag(input.json)) {
+            yield* Effect.promise(() => printQueryJson({ skills: rows }));
             return;
         }
         if (rows.length === 0) {
@@ -379,7 +379,7 @@ const cmdSkillsWeighted = (input: SkillsWeightedInput) =>
         const limit = requirePositiveInt("skills weighted", "limit", input.limit);
         const windowDays = parseOptionalPositiveDayWindow("skills weighted", "window", input.windowDays);
         const doctorThreshold = requirePositiveInt("skills weighted", "doctor-threshold", input.doctorThreshold);
-        const json = input.json;
+        const json = wantsJsonFlag(input.json);
         const includeTools = input.includeTools;
 
         // --window=0 is invalid: requireOptionalPositiveInt rejects it (n <= 0)
@@ -396,7 +396,7 @@ const cmdSkillsWeighted = (input: SkillsWeightedInput) =>
         );
 
         if (json) {
-            console.log(renderWeightedJson(result));
+            yield* Effect.promise(() => printQueryJson(JSON.parse(renderWeightedJson(result))));
         } else {
             printNextLinks(buildSkillsWeightedNext(result));
             console.log(renderWeightedTable(result));
@@ -431,7 +431,7 @@ const cmdSkillsByRole = (input: SkillsByRoleInput) =>
         const result = yield* fetchSkillsByRole(normalizeSkillsByRoleParams({ role, limit }));
 
         if (json) {
-            console.log(renderSkillsByRoleJson(result, role));
+            yield* Effect.promise(() => printQueryJson(JSON.parse(renderSkillsByRoleJson(result, role))));
         } else {
             printNextLinks(buildSkillsByRoleNext(result, role));
             console.log(renderSkillsByRoleTable(result, role));
@@ -461,7 +461,7 @@ const cmdRolesForSkill = (input: RolesForSkillInput) =>
         }
 
         if (json) {
-            console.log(renderRolesForSkillJson(result, skill));
+            yield* Effect.promise(() => printQueryJson(JSON.parse(renderRolesForSkillJson(result, skill))));
         } else {
             printNextLinks(buildSkillsRolesNext(result, skill));
             console.log(renderRolesForSkillTable(result, skill));
@@ -483,7 +483,7 @@ const cmdRoles = (input: RolesInput) =>
         const result = yield* fetchAllRoles();
 
         if (json) {
-            console.log(renderAllRolesJson(result));
+            yield* Effect.promise(() => printQueryJson(JSON.parse(renderAllRolesJson(result))));
         } else {
             printNextLinks(buildRolesNext(result));
             console.log(renderAllRolesTable(result));
