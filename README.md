@@ -1,5 +1,7 @@
 # ax
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-necmttn-ax-449e8d77/badge.svg)](https://www.tensorblock.co/mcp/servers/github-necmttn-ax-449e8d77)
+
 ###### the retro loop for AI coding agents
 
 **Make your agent learn.**
